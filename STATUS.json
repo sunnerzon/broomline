@@ -7,7 +7,8 @@
     "A spent crew no longer sweeps in flickers; energy is restored after every stone",
     "Rival throws draws and guards light, then sweeps them to weight",
     "Browser play asserts draw 2:2 and extra end, take-out 3:2, miss Gold wins",
-    "Four new screenshots taken from real play"
+    "Four screenshots from real play; the second now shows the draw's end card and the extra-end action",
+    "design/README.md describes only the files present and how the game implements them"
   ],
   "current": "Waiting for the author's review",
   "blockers": [

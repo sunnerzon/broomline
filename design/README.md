@@ -16,8 +16,6 @@ The `final/` images define the current visual layout and interaction states. The
 | `final/06-end-variants.jpg` | Same end-report card in scored/blank/at-limit tie variants. Scored: other side takes hammer. Blank: current hammer retained. Tied at planned limit: specific PLAY THE EXTRA END action. Only one card live, using the same left-anchored visual treatment as 05. |
 | `final/07-match-win-loss.jpg` | Match-complete win/loss alternatives, correct totals and per-end scoring table, retry and quick/club match options (4 ends × 4 stones; 8 ends × 8 stones). Render one result card on left/over unused ice and retain the live house on the right; diagrams are not substitutes for the actual field. For a non-opening match, label the action Last stone challenge instead of retry when appropriate. |
 
-Earlier `mockups/` compositions explore alternate rink proportions and are superseded by `final/` for layout. Keep them as optional visual ideas, not as UI targets.
-
 ## Layout at 1280 × 800
 
 - Keep existing dynamic stage split: header y=0–84; main ice x=0–1280, y=84–576 (492 px); whole-sheet strip x=20–1260, y=586–714 (1240×128); compact controls y=724–800. Maintain existing camera projection, movement, scale and full-sheet map math. At other sizes use the same proportional structure and current responsive stage math, not a separate fixed image.
@@ -36,14 +34,22 @@ Earlier `mockups/` compositions explore alternate rink proportions and are super
 - CSS system-ui, sans-serif; tabular numbers or monospace fallback. Bold headline/score/action; labels ~14px with 20–32px core actions/totals. Sharp dark broadcast chrome, fine borders, no giant marketing text or noisy overlays.
 - Rink art is restrained: pale ice, clean boards, original wordmark, no real brands; simulation and brush marks should be visually more interesting than surrounding panels.
 
-## Usable art elements
+## How the game implements it
 
-| Asset | Role |
+The seven images in `final/` are the only files here besides this one, and the game loads none of them. Everything on screen is drawn by the code under `game/`:
+
+| Part | Code |
 |---|---|
-| `assets/arena-1280.jpg` | Empty original orthographic arena art; optional background/board inspiration, not a full-screen overlay. Keep the current live camera and playing surface. |
-| `assets/ice-texture.jpg` | Original 768×468 ice crop without markings; optional neutral frost texture. Do not bake line/house/rock states into it. |
-| `assets/house-512.png` | RGBA 512² rings graphic; exact geometry comes from the existing sheet model, draw dynamically using the new palette where cleaner. |
-| `assets/stone-red.png` / `assets/stone-gold.png` | Original RGBA 256² individual overhead textures with centered pivot. Live code-rendered stone cap, chevron/double-bar and true size remain preferable if clearer at actual scale. If using generated granite as art, maintain current marks, disk outline, geometry and rotation behavior. |
+| Ice, rings, lines and boards | `game/src/view/ice-surface.js`, colours in `palette.js` |
+| Stones and team marks | `game/src/view/stone-art.js` |
+| Sweepers and broom target | `game/src/view/sweepers.js` |
+| Brush trail | `game/src/view/brush-trail.js` |
+| Aim guide, forecast, active and counting rings | `game/src/view/shot-guides.js` |
+| Header, footer controls and ice cues | `game/src/ui/scoreboard.js`, `shot-controls.js`, `ice-cue.js` |
+| Opening, end and match cards | `game/src/ui/card.js`, `messages.js` |
+| Page and visual tokens | `game/index.html`, `game/style.css` |
+
+Where the game differs from the plates: the broom target also carries a small turn arrow and the skip stands behind the house; the ice cue moves to the lower corner when a stone or its sweepers come near; the end card after the opening stone also offers a retry; the match card shows no small house diagram, because the live house stays visible beside it.
 
 ## Validation
 
@@ -53,7 +59,7 @@ Earlier `mockups/` compositions explore alternate rink proportions and are super
 
 ## File integrity
 
-`manifest.json` records all raster art, prior references and current final references. Current plates:
+The plates in `final/`:
 
 | File | Dimensions | Bytes | SHA256 |
 |---|---:|---:|---|
