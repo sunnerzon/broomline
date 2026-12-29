@@ -2,6 +2,7 @@ import {
   BACK_LINE, HACK, HOG_LINE, NEAR_TEE, RING_RADII, SHEET_END, SHEET_START, SIDE_LINE,
 } from '../core/sheet.js';
 import { createRandom } from '../core/random.js';
+import { paintHallLight } from './arena-light.js';
 import { RINK, makeCanvas } from './palette.js';
 
 const TILE_METRES = 4;
@@ -102,6 +103,7 @@ export class IceSurface {
       this.paintPebble(ctx, canvas, from * pixelsPerMetre);
       paintScuffs(ctx, this.scuffs);
     }
+    if (detailed) paintHallLight(ctx, from, to);
     paintHack(ctx);
     paintBoards(ctx, hairline, detailed);
     return canvas;

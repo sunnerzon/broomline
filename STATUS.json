@@ -1,5 +1,5 @@
 {
-  "phase": "Ice memory and tactical challenges in, being checked",
+  "phase": "Championship round complete",
   "done": [
     "Interface to design/final and design/championship",
     "Level closest stones blank the end; a level second stone does not count",
@@ -7,9 +7,10 @@
     "Read the Ice: same unswept throw scores on the polished path, fails on fresh ice",
     "Three one-stone challenges with retry, progress and return to a paused match",
     "Frost, short bristle marks, board lights, heavier stones",
-    "Four new screenshots, each showing something different"
+    "Four new screenshots, each showing something different",
+    "Lane and light layers redrawn only where changed: 50 ms frames back to 16.7 ms"
   ],
-  "current": "Performance check",
+  "current": "Waiting for review",
   "blockers": [],
-  "tests": "Rules 10/10, ice memory and challenges 6/6; browser: draw, late sweep, states, challenges, no errors"
+  "tests": "Rules 10/10, ice and challenges 6/6, matches 4/4; 7 browser scenarios pass; no frame over 20 ms at 1280x800"
 }

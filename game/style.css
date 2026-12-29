@@ -190,3 +190,17 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
   .challenge span { font-size: 12.5px; }
   #card .actions button, #card .actions .primary { padding: 7px; }
 }
+@media (max-height: 680px) {
+  #card { padding: 8px 16px; }
+  #card h1 { font-size: 24px; margin: 1px 0; }
+  #card p { margin-bottom: 2px; }
+  #card .stakes { margin-bottom: 6px; }
+  #card .option { padding: 5px 12px; margin-bottom: 5px; }
+  #card .actions { margin-top: 5px; gap: 5px 8px; }
+  #card .actions button, #card .actions.thirds button:not(.primary), #card .actions .primary { padding: 5px; }
+  #card .actions .primary b { font-size: 16px; }
+  #card .picker-head h1 { font-size: 20px; }
+  .challenge-list { margin-top: 3px; }
+  .challenge { padding: 2px 11px; }
+  .challenge.selected { padding: 1px 10px; }
+}

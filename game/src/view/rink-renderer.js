@@ -94,11 +94,11 @@ export class RinkRenderer {
   drawMain(state) {
     const { ctx, camera, clock } = this;
     this.ice.draw(ctx, camera, this.dpr);
-    this.polish.draw(ctx, camera);
+    this.polish.draw(ctx, camera, 'main', this.dpr);
     this.trail.drawGlides(ctx, camera);
     this.trail.drawMarks(ctx, camera);
     this.ice.drawReflections(ctx, camera);
-    this.light.draw(ctx, camera);
+    this.light.draw(ctx, camera, this.dpr);
 
     const counting = state.counting ?? [];
     for (const stone of state.stones) {
@@ -134,7 +134,7 @@ export class RinkRenderer {
     ctx.fillStyle = RINK.stripPanel;
     ctx.fillRect(x, y, width, height);
     this.ice.drawOverview(ctx, overview, this.dpr);
-    this.polish.draw(ctx, overview);
+    this.polish.draw(ctx, overview, 'overview', this.dpr);
     this.trail.drawGlides(ctx, overview);
     if (state.aim) drawAimThread(ctx, overview, state.aim.path);
     if (state.projected) drawProjectedStop(ctx, overview, state.projected, this.clock);

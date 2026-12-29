@@ -1,51 +1,53 @@
+import { SIDE_LINE } from '../core/sheet.js';
 import { makeCanvas } from './palette.js';
 
-const POOL_RADIUS = 5.4; // metres of light over the house
+const SHADE = '10,52,84';
+const LEFT_SHARE = 0.4;  // of the picture's width
+const RIGHT_SHARE = 0.16;
 
-/** The hall's light: a bright pool over the scoring house and quiet, cooler ends to the picture. */
+/** The part of the hall's light that belongs to the ice: brighter over the house, darker by the boards. */
+export function paintHallLight(ctx, from, to) {
+  for (const side of [-1, 1]) {
+    const shade = ctx.createLinearGradient(0, side * SIDE_LINE, 0, side * 0.85);
+    shade.addColorStop(0, `rgba(${SHADE},0.22)`);
+    shade.addColorStop(1, `rgba(${SHADE},0)`);
+    ctx.fillStyle = shade;
+    ctx.fillRect(from, side < 0 ? -SIDE_LINE : 0.85, to - from, SIDE_LINE - 0.85);
+  }
+  const pool = ctx.createRadialGradient(-0.6, 0, 0.2, -0.6, 0, 4.6);
+  pool.addColorStop(0, 'rgba(255,255,255,0.09)');
+  pool.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = pool;
+  ctx.fillRect(from, -SIDE_LINE, to - from, SIDE_LINE * 2);
+}
+
+/** The part that belongs to the picture: its two ends fall away, drawn once for each window size. */
 export class ArenaLight {
   constructor() {
-    this.pool = paintPool();
-    this.falloff = paintFalloff();
+    this.key = '';
   }
 
-  draw(ctx, camera) {
+  draw(ctx, camera, dpr) {
     const { x, y, width, height } = camera.viewport;
-    ctx.save();
-    ctx.drawImage(this.falloff, x, y, width, height);
-    const centre = camera.toScreen(-0.6, 0);
-    const reach = POOL_RADIUS * camera.scale;
-    ctx.globalCompositeOperation = 'soft-light';
-    ctx.drawImage(this.pool, centre.x - reach, centre.y - reach * 0.75, reach * 2, reach * 1.5);
-    ctx.restore();
+    const key = `${width}x${height}@${dpr}`;
+    if (this.key !== key) {
+      this.key = key;
+      this.left = paintEnd(width * LEFT_SHARE * dpr, height * dpr, 0.2, true);
+      this.right = paintEnd(width * RIGHT_SHARE * dpr, height * dpr, 0.12, false);
+    }
+    ctx.drawImage(this.left, x, y, this.left.width / dpr, this.left.height / dpr);
+    const rightX = Math.round((x + width) * dpr) / dpr - this.right.width / dpr;
+    ctx.drawImage(this.right, rightX, y, this.right.width / dpr, this.right.height / dpr);
   }
 }
 
-function paintPool() {
-  const canvas = makeCanvas(256, 256);
+function paintEnd(width, height, alpha, darkAtLeft) {
+  const canvas = makeCanvas(width, height);
   const ctx = canvas.getContext('2d');
-  const light = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
-  light.addColorStop(0, 'rgba(255,255,255,0.2)');
-  light.addColorStop(0.45, 'rgba(255,255,255,0.12)');
-  light.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = light;
-  ctx.fillRect(0, 0, 256, 256);
-  return canvas;
-}
-
-function paintFalloff() {
-  const canvas = makeCanvas(320, 128);
-  const ctx = canvas.getContext('2d');
-  const shade = (x0, y0, x1, y1, alpha) => {
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, `rgba(10,52,84,${alpha})`);
-    g.addColorStop(1, 'rgba(10,52,84,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 320, 128);
-  };
-  shade(0, 0, 130, 0, 0.2);
-  shade(320, 0, 270, 0, 0.12);
-  shade(0, 0, 0, 44, 0.24);
-  shade(0, 128, 0, 84, 0.24);
+  const shade = darkAtLeft ? ctx.createLinearGradient(0, 0, canvas.width, 0) : ctx.createLinearGradient(canvas.width, 0, 0, 0);
+  shade.addColorStop(0, `rgba(${SHADE},${alpha})`);
+  shade.addColorStop(1, `rgba(${SHADE},0)`);
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   return canvas;
 }
