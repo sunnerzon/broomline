@@ -1,9 +1,9 @@
 import { RELEASE_LINE, SHEET_END, SIDE_LINE } from './sheet.js';
 
-const CELL_LENGTH = 0.2;
-const CELL_WIDTH = 0.1;
-const COLUMNS = Math.ceil((SHEET_END - RELEASE_LINE) / CELL_LENGTH);
-const ROWS = Math.ceil((SIDE_LINE * 2) / CELL_WIDTH);
+export const CELL_LENGTH = 0.2;
+export const CELL_WIDTH = 0.1;
+export const COLUMNS = Math.ceil((SHEET_END - RELEASE_LINE) / CELL_LENGTH);
+export const ROWS = Math.ceil((SIDE_LINE * 2) / CELL_WIDTH);
 const BRUSH_HALF_WIDTH = 0.26;
 
 /**
@@ -13,6 +13,7 @@ const BRUSH_HALF_WIDTH = 0.26;
 export class BurnishedIce {
   constructor() {
     this.polish = new Float32Array(COLUMNS * ROWS);
+    this.version = 0; // moves on with every change, so a picture of the ice knows when it is stale
   }
 
   at(x, y) {
@@ -22,9 +23,15 @@ export class BurnishedIce {
     return this.polish[column * ROWS + row];
   }
 
+  /** The same ice for rehearsals and guides: it can be read, never swept. */
+  reading() {
+    return new IceReading(this);
+  }
+
   burnish(x, y, seconds) {
     const column = Math.floor((x - RELEASE_LINE) / CELL_LENGTH);
     if (column < 0 || column >= COLUMNS) return;
+    this.version++;
     const first = Math.max(0, Math.floor((y - BRUSH_HALF_WIDTH + SIDE_LINE) / CELL_WIDTH));
     const last = Math.min(ROWS - 1, Math.floor((y + BRUSH_HALF_WIDTH + SIDE_LINE) / CELL_WIDTH));
     for (let row = first; row <= last; row++) {
@@ -35,10 +42,33 @@ export class BurnishedIce {
 
   /** Between stones the frost creeps back a little. */
   settle(keep = 0.88) {
+    this.version++;
     for (let i = 0; i < this.polish.length; i++) this.polish[i] *= keep;
   }
 
   dress() {
+    this.version++;
     this.polish.fill(0);
+  }
+}
+
+/** A read-only window on real ice. Sweeping it is a mistake, and says so. */
+class IceReading {
+  #ice;
+
+  constructor(ice) {
+    this.#ice = ice;
+  }
+
+  at(x, y) {
+    return this.#ice.at(x, y);
+  }
+
+  reading() {
+    return this;
+  }
+
+  burnish() {
+    throw new Error('a rehearsal must not sweep the real ice');
   }
 }

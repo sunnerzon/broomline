@@ -9,6 +9,7 @@ export class Card {
     this.element.setAttribute('aria-label', label);
     this.element.innerHTML = `${body}<div class="actions"></div>`;
     const row = this.element.lastElementChild;
+    row.classList.toggle('thirds', actions.length === 4 && actions.every((action) => !action.wide));
     actions.forEach(({ name, detail, wide, run }, index) => {
       const button = document.createElement('button');
       button.type = 'button';

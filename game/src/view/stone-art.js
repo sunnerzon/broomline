@@ -4,7 +4,7 @@ import { TEAM_COLOURS, makeCanvas } from './palette.js';
 
 const OVERSAMPLE = 2;              // rotated sprites stay sharp when drawn from twice the size
 const SMALL_STONE_RADIUS = 8;      // below this the handle drops out and the team mark takes over
-const SHADOW_REACH = 1.7;
+const SHADOW_REACH = 1.95;
 
 const sprites = new Map();
 
@@ -17,7 +17,7 @@ export function drawStone(ctx, { team, angle }, screenX, screenY, radius, dpr = 
   const small = radius < SMALL_STONE_RADIUS;
   const shadow = sprite(`shadow${size}`, size * SHADOW_REACH, paintShadow);
   const reach = radius * SHADOW_REACH;
-  ctx.drawImage(shadow, screenX - reach + radius * 0.16, screenY - reach + radius * 0.22, reach * 2, reach * 2);
+  ctx.drawImage(shadow, screenX - reach + radius * 0.32, screenY - reach + radius * 0.4, reach * 2, reach * 2);
 
   const body = sprite(`${team}${small}${size}`, size, (c) => paintBody(c, team, small));
   ctx.translate(screenX, screenY);
@@ -49,8 +49,8 @@ const circle = (ctx, radius) => { ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math
 
 function paintShadow(ctx) {
   const g = ctx.createRadialGradient(0, 0, 0.42, 0, 0, 1);
-  g.addColorStop(0, 'rgba(6,24,40,0.62)');
-  g.addColorStop(0.35, 'rgba(6,24,40,0.36)');
+  g.addColorStop(0, 'rgba(4,26,48,0.8)');
+  g.addColorStop(0.3, 'rgba(4,26,48,0.42)');
   g.addColorStop(1, 'rgba(6,24,40,0)');
   ctx.fillStyle = g;
   ctx.fillRect(-1, -1, 2, 2);
@@ -76,9 +76,10 @@ function paintBody(ctx, team, small) {
 
 function paintGranite(ctx, team) {
   const granite = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 0.94);
-  granite.addColorStop(0, '#8f9ca6');
-  granite.addColorStop(0.55, '#b4bfc7');
-  granite.addColorStop(1, '#79868f');
+  granite.addColorStop(0, '#7f8c96');
+  granite.addColorStop(0.45, '#c8d3da');
+  granite.addColorStop(0.75, '#a3b0b9');
+  granite.addColorStop(1, '#56636d');
   circle(ctx, 0.93);
   ctx.fillStyle = granite;
   ctx.fill();
@@ -161,10 +162,10 @@ function paintHandle(ctx, colours) {
 
 function paintLight(ctx) {
   const bevel = ctx.createLinearGradient(-0.7, -0.7, 0.7, 0.7);
-  bevel.addColorStop(0, 'rgba(255,255,255,0.75)');
+  bevel.addColorStop(0, 'rgba(255,255,255,0.95)');
   bevel.addColorStop(0.42, 'rgba(255,255,255,0)');
   bevel.addColorStop(0.6, 'rgba(0,12,24,0)');
-  bevel.addColorStop(1, 'rgba(0,12,24,0.6)');
+  bevel.addColorStop(1, 'rgba(0,12,24,0.72)');
   circle(ctx, 0.84);
   ctx.lineWidth = 0.2;
   ctx.strokeStyle = bevel;

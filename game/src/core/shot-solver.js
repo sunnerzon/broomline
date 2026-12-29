@@ -1,4 +1,5 @@
 import { HACK, HOG_LINE, SIDE_LINE } from './sheet.js';
+import { BurnishedIce } from './burnished-ice.js';
 import { StoneWorld, createStone } from './stone-physics.js';
 
 const SLOWEST = 1.72;
@@ -9,7 +10,7 @@ const LONGEST_DRAW = 3.2;
 
 /** The path a lone stone takes, sampled every `every` steps; stones in the way are ignored. */
 export function tracePath(ice, shot, { every = 12, stopAtX = Infinity } = {}) {
-  const world = new StoneWorld([], ice);
+  const world = new StoneWorld([], ice.reading());
   const stone = createStone('trace', 'red', 0, 0);
   world.deliver(stone, shot);
   const points = [{ x: stone.x, y: stone.y }];
@@ -26,7 +27,7 @@ export function tracePath(ice, shot, { every = 12, stopAtX = Infinity } = {}) {
  * With `every`, the way there is returned too, one point per that many steps.
  */
 export function projectStop(ice, live, stopAtX = 8, every = 0) {
-  const world = new StoneWorld([], ice);
+  const world = new StoneWorld([], ice.reading());
   const stone = { ...live };
   const path = [];
   let i = 0;
@@ -42,7 +43,7 @@ function rawStop(speed) {
   return path[path.length - 1].x;
 }
 
-const FRESH_ICE = { at: () => 0, burnish() {} };
+const FRESH_ICE = new BurnishedIce();
 const DRAW_TABLE = [];
 for (let speed = SLOWEST; speed <= 2.6; speed += 0.02) DRAW_TABLE.push({ speed, stop: rawStop(speed) });
 

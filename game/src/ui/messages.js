@@ -8,8 +8,8 @@ const RIVAL_CALLS = {
 };
 
 export const CUES = {
-  aim: (match) => [`Your stone · ${match.end === match.ends ? 'final end' : endLabel(match)}`, 'Move broom • drag left for weight • release to throw'],
-  slide: ['Hold space to sweep', 'Brushing carries the stone further and straighter.'],
+  aim: (match, challenge) => (challenge ? challengeAim(challenge) : [`Your stone · ${match.end === match.ends ? 'final end' : endLabel(match)}`, 'Move broom • drag left for weight • release to throw']),
+  slide: (final) => ['Hold space to sweep', final ? 'Sweep to carry the final stone further and straighter.' : 'Brushing carries the stone further and straighter.'],
   spent: ['Sweepers are spent', 'Brooms stay up until the next stone.'],
   rivalThinking: ['Gold to throw', 'Their skip is reading the ice.'],
   rivalCall: (plan) => RIVAL_CALLS[plan.kind],
@@ -17,15 +17,24 @@ export const CUES = {
   counting: ['Counting the end', 'Only stones closer than the rival’s best stone score.'],
 };
 
+function challengeAim({ history, name, hint, goal }) {
+  return history.length
+    ? ['Read the ice • then aim', 'Polished ice remembers earlier sweeps. Dashed line = current aim.']
+    : [`${name} • ${goal}`, `${hint} One stone, no reply.`];
+}
+
 /** The words beside the match score, from the state of play. */
-export function phaseName({ match, sweepState, isOpening, cardOpen, playerThrows }) {
+export function phaseName({ match, sweepState, isOpening, challenge, cardOpen, playerThrows }) {
+  if (challenge && cardOpen && match.phase === 'ready') return 'Challenge • preview';
+  if (challenge && match.result) return 'Challenge • result';
   if (match.phase === 'finished') return 'Match complete';
   if (match.phase === 'endScored') return 'End complete';
   if (sweepState === 'rival-sweeping') return 'Gold sweeping';
   if (sweepState === 'rival-stone') return 'Gold stone';
   if (sweepState === 'spent') return 'Sweepers spent';
-  if (sweepState !== 'idle') return 'Sweep the stone';
+  if (sweepState !== 'idle') return match.isFinalStone ? 'Final stone • sweep' : 'Sweep the stone';
   if (cardOpen && isOpening) return 'Last stone';
+  if (match.isFinalStone && playerThrows) return 'Final stone • aim';
   return playerThrows ? 'Aim & release' : 'Gold to throw';
 }
 
@@ -58,6 +67,21 @@ export function endCard(match) {
       <div class="score-row">${scoreLine(match.score)}
         <span class="hammer-line ${hammerNext}">${teamMark(hammerNext)}${TEAM_NAMES[hammerNext]} ${result.team ? 'takes' : 'keeps'} hammer</span></div>
       <p>${note}</p>`,
+  };
+}
+
+/** What the stones say about a challenge: solved, or what it still asks for. */
+export function challengeCard(match, challenge, solved, progress, total) {
+  const { result } = match;
+  const scored = result.team ? `${TEAM_NAMES[result.team]} scores ${result.points}` : 'No points';
+  const title = solved ? 'Solved' : 'Not this time';
+  return {
+    label: `${challenge.name}: ${title}`,
+    body: `<p class="eyebrow">Challenge / ${challenge.name}</p>
+      <h1 class="${solved ? 'cyan' : ''}">${title}</h1>
+      <span class="score-label">${scored}</span>
+      <div class="score-row">${scoreLine(match.score)}<span class="hammer-line cyan">${progress.count} of ${total} complete</span></div>
+      <p>${solved ? 'The counting stones are ringed in the house.' : `The goal: ${challenge.task}`}</p>`,
   };
 }
 

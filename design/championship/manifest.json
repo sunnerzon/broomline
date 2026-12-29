@@ -1,0 +1,23 @@
+[
+  {
+    "path": "01-final-stone-action.jpg",
+    "width": 1280,
+    "height": 800,
+    "bytes": 224626,
+    "sha256": "d0b49ec163911a426af540a07699b0346e107201d6d3da881300d8a4ff4195eb"
+  },
+  {
+    "path": "02-read-the-ice.jpg",
+    "width": 1280,
+    "height": 800,
+    "bytes": 229431,
+    "sha256": "67ad06b806c386aea96afc872273d8db17fcfba236f917e3ae24d05df157ab09"
+  },
+  {
+    "path": "03-challenge-progress.jpg",
+    "width": 1280,
+    "height": 800,
+    "bytes": 236166,
+    "sha256": "c052a84e8c469565c262e92bc2c39060b38350e45fe15fcc0269d563543408cd"
+  }
+]

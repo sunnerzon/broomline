@@ -1,5 +1,5 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
-// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|match> [screenshot directory]
+// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|match> [screenshot directory]
 // Playwright is a test-only dependency: ordinary Node module resolution finds the trusted, already
 // installed official package by its fixed name, and no environment value of this script picks a program
 // to load. It is never part of the running game or of what main.ts hands in.
@@ -45,14 +45,14 @@ const until = (expression, timeout = 60000) => page.waitForFunction(expression, 
 const shoot = async (name) => { if (shotsDirectory) await page.screenshot({ path: join(shotsDirectory, `${name}.jpg`), type: 'jpeg', quality: 88 }); };
 
 /** Sets broom, turn and weight with the mouse, then lets go. */
-async function throwStone({ weight, broomY, turn }) {
+async function throwStone({ weight, broomY, turn }, name = 'aiming') {
   const start = { x: 1000, y: await read(`broomline.renderer.camera.toScreen(0, ${broomY}).y`) };
   await page.keyboard.press(turn > 0 ? 'KeyE' : 'KeyQ');
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x - weight * 230, start.y, { steps: 4 });
   await page.mouse.move(start.x - weight * 460, start.y, { steps: 4 });
-  await shoot('aiming');
+  await shoot(name);
   await page.mouse.up();
 }
 
@@ -96,6 +96,7 @@ async function checkOpeningResult(name, facts) {
 
 /** A tie must really lead on: the extra end starts with Gold holding the hammer. */
 async function checkExtraEnd() {
+  await leaveAndReturn();
   await page.getByRole('button', { name: 'Play the extra end' }).click();
   await page.waitForTimeout(200);
   const facts = await matchFacts();
@@ -147,6 +148,51 @@ async function playSweepStates() {
   const again = await matchFacts();
   assert.deepEqual([again.score, again.end, again.phase], [{ red: 1, yellow: 2 }, 4, 'ready']);
   console.log('sweep button, Space, blur, low, spent, sound and restart behave');
+}
+
+/** Fails, retries and solves the three challenges, checking the list after each. */
+async function playChallenges() {
+  const list = () => page.evaluate(() => [...document.querySelectorAll('[data-challenge] em')].map((e) => e.textContent));
+  const heading = () => page.locator('#card h1').textContent();
+  const playOne = async (shot, name) => {
+    await page.waitForTimeout(500);
+    await throwStone(shot, `${name}-aim`);
+    await until("document.getElementById('card').open");
+    await shoot(`${name}-result`);
+    return heading();
+  };
+  await page.getByRole('button', { name: /^Challenges/ }).click();
+  assert.deepEqual(await list(), ['Selected', 'Not completed', 'Not completed']);
+  await page.getByRole('button', { name: 'Play selected challenge' }).click();
+  assert.equal(await playOne(OPENING_SHOTS.takeout, 'guard-two-points'), 'Not this time');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  assert.equal(await playOne(OPENING_SHOTS.draw, 'guard'), 'Solved');
+  await page.getByRole('button', { name: 'All challenges' }).click();
+  assert.deepEqual(await list(), ['Complete', 'Selected', 'Not completed']);
+  assert.match(await page.locator('.picker-head strong').textContent(), /^1 of 3/);
+  await page.waitForTimeout(700);
+  await shoot('picker');
+  await page.keyboard.press('ArrowDown');
+  assert.deepEqual(await list(), ['Complete', 'Not completed', 'Selected']);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  assert.equal(await playOne({ weight: 0.43, broomY: -1.4, turn: 1 }, 'read'), 'Solved');
+  await page.getByRole('button', { name: 'Next challenge' }).click();
+  assert.equal(await playOne(OPENING_SHOTS.takeout, 'double'), 'Solved');
+  await page.getByRole('button', { name: 'All challenges' }).click();
+  assert.deepEqual(await list(), ['Complete · Selected', 'Complete', 'Complete']);
+  await page.getByRole('button', { name: 'Quick match' }).click();
+  await page.waitForTimeout(200);
+  const facts = await matchFacts();
+  assert.deepEqual([facts.end, facts.score, await read('broomline.session.challenge')], [1, { red: 0, yellow: 0 }, null]);
+  console.log('challenges: two points refused, retry, three solved, progress and return to a match');
+}
+
+/** Leaves a tied opening for the challenges and comes back to its extra end. */
+async function leaveAndReturn() {
+  await page.getByRole('button', { name: 'Tactical challenges' }).click();
+  await page.getByRole('button', { name: 'Back to the match' }).click();
+  assert.equal(await page.locator('#card h1').textContent(), 'Red scores 1');
 }
 
 /** Plays Red with the rival's own planner for advice, but through the mouse and Space. */
@@ -205,7 +251,12 @@ try {
   await page.waitForTimeout(300);
   if (scenario === 'match') await playMatch();
   else if (scenario === 'states') await playSweepStates();
-  else {
+  else if (scenario === 'challenges') {
+    await page.keyboard.down('KeyF'); // past the opening, straight to the list
+    await playOpening('miss');
+    await page.keyboard.up('KeyF');
+    await playChallenges();
+  } else {
     await playOpening(scenario);
     if (scenario === 'draw' || scenario === 'sweep-late') await checkExtraEnd();
   }

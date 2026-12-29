@@ -53,15 +53,36 @@ export class Sweepers {
     ctx.restore();
   }
 
+  /** The broom heads that are down and scrubbing, on the sheet, with the way each one travels. */
+  scrubbingHeads() {
+    if (this.presence < 0.5 || this.effort < 0.6) return [];
+    const cos = Math.cos(this.heading);
+    const sin = Math.sin(this.heading);
+    return STATIONS.map((station) => {
+      const { x, y } = this.broomOf(station);
+      const phase = this.scrub + station.phase;
+      return {
+        x: this.at.x + x * cos - y * sin,
+        y: this.at.y + x * sin + y * cos,
+        travel: phase - Math.floor(phase) < 0.5 ? 1 : -1,
+      };
+    });
+  }
+
+  broomOf(station) {
+    const lift = 1 - this.effort;
+    return {
+      x: station.broom + lift * 0.16,
+      y: swing(this.scrub + station.phase) * STROKE_REACH * this.effort + Math.sign(station.across) * 0.36 * lift,
+    };
+  }
+
   drawSweeper(ctx, station) {
     const side = Math.sign(station.across);
     const { effort } = this;
     const lift = 1 - effort;
     const swingNow = swing(this.scrub + station.phase) * STROKE_REACH;
-    const broom = {
-      x: station.broom + lift * 0.16,
-      y: swingNow * effort + side * 0.36 * lift,
-    };
+    const broom = this.broomOf(station);
     // The body rocks with the strokes and stands up when the broom is lifted.
     const body = {
       x: station.along + (1 - effort) * 0.04,
@@ -136,8 +157,10 @@ function drawFigure(ctx, figure) {
   const hips = -0.1 - crouch * 0.14;
 
   // Shadow on the ice, thrown down and right like the stones'.
-  ctx.fillStyle = 'rgba(8,30,48,0.26)';
-  blob(ctx, body.x + 0.07, body.y + 0.1, 0.3, 0.3, 0);
+  for (const [reach, alpha] of [[0.37, 0.12], [0.3, 0.16], [0.22, 0.2]]) {
+    ctx.fillStyle = `rgba(6,30,52,${alpha})`;
+    blob(ctx, body.x + 0.12, body.y + 0.15, reach, reach * 0.95, 0);
+  }
 
   // Feet step along the path, not where the chest points.
   for (const side of [-1, 1]) {
@@ -170,12 +193,20 @@ function drawFigure(ctx, figure) {
   const right = place(0.02, 0.17);
   line(ctx, left, right, 0.235, colours.dark);
   line(ctx, left, right, 0.185, colours.main);
+  // The jacket catches the hall's light on the upper left and turns away from it below.
+  const shift = (p, d) => ({ x: p.x + d, y: p.y + d });
+  ctx.globalAlpha *= 0.55;
+  line(ctx, shift(back, -0.05), shift(chest, -0.05), 0.07, colours.light);
+  line(ctx, shift(left, -0.035), shift(right, -0.035), 0.045, colours.light);
+  line(ctx, shift(back, 0.07), shift(chest, 0.07), 0.06, colours.dark);
+  ctx.globalAlpha /= 0.55;
   drawBackMark(ctx, place, team, colours, hips);
 
   // Arms, with dark gloves on the shaft.
   const drawArm = (shoulder, hand) => {
     line(ctx, shoulder, hand, 0.125, colours.dark);
     line(ctx, shoulder, hand, 0.085, colours.main);
+    line(ctx, { x: shoulder.x - 0.015, y: shoulder.y - 0.018 }, { x: hand.x - 0.015, y: hand.y - 0.018 }, 0.022, colours.light);
     ctx.fillStyle = '#10161f';
     blob(ctx, hand.x, hand.y, 0.055, 0.055, 0);
   };

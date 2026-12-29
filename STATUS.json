@@ -1,17 +1,15 @@
 {
-  "phase": "Game, look and screenshots locked",
+  "phase": "Ice memory and tactical challenges in, being checked",
   "done": [
-    "Interface to design/final: scoreboard, controls, cues, opening, end and match cards",
-    "Rink in blue, white and red rings; forecast line, active ring, clearer brush trail",
-    "Level closest stones blank the end; a level second stone does not count (1 mm tolerance)",
-    "A spent crew no longer sweeps in flickers; energy is restored after every stone",
-    "Rival throws draws and guards light, then sweeps them to weight",
-    "Browser play asserts draw 2:2 and extra end, take-out 3:2, miss Gold wins",
-    "Four screenshots from real play; the second now shows the draw's end card and the extra-end action",
-    "design/README.md describes only the files present and how the game implements them",
-    "README badges and footer link filled in"
+    "Interface to design/final and design/championship",
+    "Level closest stones blank the end; a level second stone does not count",
+    "Swept polish is drawn from the real ice grid; guides and the rival read it, never change it",
+    "Read the Ice: same unswept throw scores on the polished path, fails on fresh ice",
+    "Three one-stone challenges with retry, progress and return to a paused match",
+    "Frost, short bristle marks, board lights, heavier stones",
+    "Four new screenshots, each showing something different"
   ],
-  "current": "Nothing in progress",
+  "current": "Performance check",
   "blockers": [],
-  "tests": "Rules 10/10, whole matches 4/4; browser: five opening scenarios and a 4-end match, no errors"
+  "tests": "Rules 10/10, ice memory and challenges 6/6; browser: draw, late sweep, states, challenges, no errors"
 }

@@ -50,7 +50,7 @@ export class IceSurface {
     const period = LIGHT_PERIOD * camera.scale;
     const slide = (camera.originX - x) * LIGHT_PARALLAX;
     ctx.save();
-    ctx.globalAlpha *= 0.45; // a sheen, never a glare over the rings
+    ctx.globalAlpha *= 0.28; // a sheen, never a glare over the rings
     let left = x + (slide % period) - period;
     const top = camera.originY - SIDE_LINE * camera.scale;
     for (; left < x + width; left += period) {
@@ -118,11 +118,11 @@ export class IceSurface {
 
 function paintBareIce(ctx, from, to) {
   const across = ctx.createLinearGradient(0, -SIDE_LINE, 0, SIDE_LINE);
-  across.addColorStop(0, '#bcd8ea');
+  across.addColorStop(0, '#a3c3d6');
   across.addColorStop(0.16, RINK.ice);
-  across.addColorStop(0.5, '#e3f3fc');
+  across.addColorStop(0.5, '#dceef6');
   across.addColorStop(0.84, RINK.ice);
-  across.addColorStop(1, '#bad6e8');
+  across.addColorStop(1, '#a0c1d4');
   ctx.fillStyle = across;
   ctx.fillRect(from, -3, to - from, 6);
 }
@@ -147,11 +147,11 @@ function paintHouse(ctx, tee, hairline) {
     g.addColorStop(1, `rgba(4,26,40,${alpha})`);
     disc(radius, g);
   };
-  disc(RING_RADII.twelve, lit(RING_RADII.twelve, '#3585bf', RINK.ringBlue, '#246ba0'));
+  disc(RING_RADII.twelve, lit(RING_RADII.twelve, '#2f80bc', RINK.ringBlue, '#0b4f86'));
   innerShade(RING_RADII.twelve, 0.1, 0.2);
-  disc(RING_RADII.eight, lit(RING_RADII.eight, '#f8fcfd', RINK.ringWhite, '#e2eef3'));
+  disc(RING_RADII.eight, lit(RING_RADII.eight, '#fbffff', RINK.ringWhite, '#d3e2e8'));
   innerShade(RING_RADII.eight, 0.07, 0.14);
-  disc(RING_RADII.four, lit(RING_RADII.four, '#e2675d', RINK.ringRed, '#c94a42'));
+  disc(RING_RADII.four, lit(RING_RADII.four, '#d8574c', RINK.ringRed, '#a93028'));
   innerShade(RING_RADII.four, 0.06, 0.18);
   disc(RING_RADII.button, RINK.button);
   // A thin pale scribe line keeps every edge crisp.
@@ -216,6 +216,7 @@ function paintBoards(ctx, hairline, detailed) {
     ctx.fillStyle = RINK.boardEdge;
     const lip = Math.max(0.022, hairline);
     ctx.fillRect(SHEET_START, side < 0 ? -SIDE_LINE - lip : SIDE_LINE, length, lip);
+    paintLightStrip(ctx, side, length, lip);
   }
   if (detailed) {
     const slogans = ['BROOMLINE', 'PEBBLE & BRISTLE', 'LAST ROCK CLUB'];
@@ -230,6 +231,18 @@ function paintBoards(ctx, hairline, detailed) {
   }
   paintEndBoard(ctx, 2.62, SHEET_END, 1, detailed);
   paintEndBoard(ctx, SHEET_START, -39.75, -1, detailed);
+}
+
+/** A cold strip of light under the board's lip, with its glow on the ice beside it. */
+function paintLightStrip(ctx, side, length, lip) {
+  const glow = ctx.createLinearGradient(0, side * SIDE_LINE, 0, side * (SIDE_LINE - 0.3));
+  glow.addColorStop(0, 'rgba(150,236,255,0.62)');
+  glow.addColorStop(0.3, 'rgba(140,226,250,0.2)');
+  glow.addColorStop(1, 'rgba(140,226,250,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(SHEET_START, side < 0 ? -SIDE_LINE : SIDE_LINE - 0.3, length, 0.3);
+  ctx.fillStyle = '#c9f8ff';
+  ctx.fillRect(SHEET_START, side < 0 ? -SIDE_LINE : SIDE_LINE - lip, length, lip);
 }
 
 /** The padded bumper across the end of the sheet. */
@@ -304,7 +317,7 @@ function makePebble() {
       image.data[i] = bright ? 255 : 38;
       image.data[i + 1] = bright ? 255 : 84;
       image.data[i + 2] = bright ? 255 : 118;
-      image.data[i + 3] = Math.min(46, Math.abs(slope) * (bright ? 84 : 44));
+      image.data[i + 3] = Math.min(24, Math.abs(slope) * (bright ? 40 : 22));
     }
   }
   ctx.putImageData(image, 0, 0);

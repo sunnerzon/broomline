@@ -3,6 +3,7 @@ import { STEP } from '../core/stone-physics.js';
 import { projectStop } from '../core/shot-solver.js';
 import { createRandom } from '../core/random.js';
 import { Delivery, withHandError } from './delivery.js';
+import { ChallengeProgress, findChallenge, setUpChallenge } from './challenges.js';
 import { Match } from './match.js';
 import { SKILL, planShot, releaseForSweepers, rivalWantsSweep } from './skip-ai.js';
 
@@ -14,7 +15,7 @@ const SHORTEST_THINK = 0.8;
 const PROJECTION_EVERY = 0.08;
 
 /**
- * Runs the opening problem and the match that follows: whose turn it is, the rival's
+ * Runs the opening problem, the challenges and full matches: whose turn it is, the rival's
  * thinking, the running stone and sweeping. It draws nothing; `events` tells the page.
  */
 export class Session {
@@ -23,17 +24,41 @@ export class Session {
     this.random = createRandom(seed);
     this.delivery = new Delivery();
     this.sweepRequested = false;
+    this.progress = new ChallengeProgress();
+    this.paused = null;
     this.startLastStone();
   }
 
   startLastStone() {
+    this.challenge = null;
+    this.paused = null;
     this.isOpening = true;
     this.begin(Match.lastStone());
   }
 
   startMatch(format) {
+    this.challenge = null;
+    this.paused = null;
     this.isOpening = false;
     this.begin(new Match({ format, hammer: this.random.next() < 0.5 ? 'red' : 'yellow' }));
+  }
+
+  /** Sets a challenge out on the ice; a match standing between two ends waits for its return. */
+  startChallenge(id) {
+    if (!this.challenge && this.match.phase === 'endScored') this.paused = { match: this.match, isOpening: this.isOpening };
+    this.challenge = findChallenge(id);
+    this.isOpening = false;
+    this.begin(setUpChallenge(this.challenge));
+  }
+
+  /** Back to the match that was left for the challenges, exactly as it stood. */
+  resumeMatch() {
+    const { match, isOpening } = this.paused;
+    this.paused = null;
+    this.challenge = null;
+    this.isOpening = isOpening;
+    this.match = match;
+    this.events.matchBegan();
   }
 
   begin(match) {
@@ -78,8 +103,8 @@ export class Session {
 
   deliver() {
     if (!this.canAim) return;
-    // The opening stone goes exactly where it is sent; in the match the hand is only human.
-    const shot = this.isOpening ? this.delivery.shot : withHandError(this.delivery.shot, this.random, SKILL.player);
+    // One-stone problems go exactly where they are sent; in a match the hand is only human.
+    const shot = this.isOpening || this.challenge ? this.delivery.shot : withHandError(this.delivery.shot, this.random, SKILL.player);
     this.release(shot);
   }
 
@@ -138,6 +163,7 @@ export class Session {
     this.events.stonesRested();
     this.projected = null;
     if (violated) this.events.guardRestored(this.slidingTeam);
+    if (result && this.challenge) this.challengeSolved = this.progress.record(this.challenge, this.match);
     if (result) this.events.endScored(result);
     else this.beginTurn();
   }

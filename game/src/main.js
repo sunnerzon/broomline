@@ -7,12 +7,15 @@ import { Scoreboard } from './ui/scoreboard.js';
 import { ShotControls } from './ui/shot-controls.js';
 import { ShotInput } from './ui/shot-input.js';
 import { centreCard, layoutStage, placeInterface } from './ui/stage-layout.js';
-import { CUES, endCard, finalCard, openingCard, phaseName } from './ui/messages.js';
+import { bindPicker, pickerCard } from './ui/challenge-picker.js';
+import { CHALLENGES } from './play/challenges.js';
+import { CUES, challengeCard, endCard, finalCard, openingCard, phaseName } from './ui/messages.js';
 import { setText } from './ui/set-text.js';
 import { RING_RADII } from './core/sheet.js';
 
 const canvas = document.getElementById('rink');
 const stripStatus = document.getElementById('strip-status');
+const banner = document.getElementById('challenge-banner');
 const renderer = new RinkRenderer(canvas);
 const audio = new RinkAudio();
 const card = new Card(document.getElementById('card'));
@@ -29,7 +32,7 @@ const session = new Session({
   turnBegan() { counting = []; },
   rivalCalled(plan) { announce(CUES.rivalCall(plan), Infinity); },
   stoneReleased(team) {
-    if (team === PLAYER) announce(CUES.slide, Infinity);
+    if (team === PLAYER) announce(CUES.slide(session.match.isFinalStone), Infinity);
     audio.release();
     renderer.trail.fade(0.8);
   },
@@ -65,6 +68,7 @@ function seedFromPage() {
 function showReport() {
   const { match } = session;
   const { result } = match;
+  if (session.challenge) return showChallengeResult();
   const finished = match.phase === 'finished';
   if (finished) audio[match.winner === PLAYER ? 'win' : 'lose']();
   else audio.score(result.points, result.team === PLAYER);
@@ -73,7 +77,8 @@ function showReport() {
 
 function endOptions(match) {
   const next = { name: match.end >= match.ends ? 'Play the extra end' : 'Next end', run: () => session.continueToNextEnd() };
-  return session.isOpening ? [next, { name: 'Try the last stone again', wide: true, run: restartOpening }] : [next];
+  const challenges = { name: 'Tactical challenges', wide: true, run: () => openPicker() };
+  return session.isOpening ? [next, { name: 'Try the last stone again', wide: true, run: restartOpening }, challenges] : [next, challenges];
 }
 
 function matchOptions() {
@@ -81,8 +86,53 @@ function matchOptions() {
     { name: session.isOpening ? 'Try the last stone again' : 'Last stone challenge', run: restartOpening },
     { name: 'Quick match', detail: '4 ends • 4 stones', run: () => startMatch('quick') },
     { name: 'Club match', detail: '8 ends • 8 stones', run: () => startMatch('club') },
+    { name: 'Challenges', detail: `${session.progress.count} of ${CHALLENGES.length} complete`, run: () => openPicker() },
   ];
 }
+
+/** The challenge list. The chosen challenge is laid out for real on the ice beside it. */
+function openPicker(id = (session.progress.nextOpen() ?? CHALLENGES[0]).id) {
+  setOutChallenge(id);
+  const elsewhere = session.paused
+    ? [{ name: 'Back to the match', wide: true, run: returnToMatch }]
+    : [
+      { name: 'Last stone', run: () => { restartOpening(); openCard(openingCard, openingOptions()); } },
+      { name: 'Quick match', run: () => startMatch('quick') },
+      { name: 'Club match', run: () => startMatch('club') },
+    ];
+  openCard(pickerCard(id, session.progress), [{ name: 'Play selected challenge', run: () => {} }, ...elsewhere]);
+  bindPicker(card.element, id, openPicker);
+}
+
+function setOutChallenge(id) {
+  renderer.trail.clear();
+  session.startChallenge(id);
+}
+
+function showChallengeResult() {
+  const { match, challenge, challengeSolved, progress } = session;
+  audio[challengeSolved ? 'win' : 'lose']();
+  const next = progress.nextOpen(challenge.id);
+  const retry = { name: 'Try again', run: () => setOutChallenge(challenge.id) };
+  const list = { name: 'All challenges', run: () => openPicker(next?.id) };
+  const forward = next && { name: 'Next challenge', detail: next.name, run: () => setOutChallenge(next.id) };
+  const actions = !challengeSolved ? [retry, { ...list, wide: true, run: () => openPicker(challenge.id) }]
+    : forward ? [forward, retry, list] : [list, { ...retry, wide: true }];
+  openCard(challengeCard(match, challenge, challengeSolved, progress, CHALLENGES.length), actions);
+}
+
+function returnToMatch() {
+  renderer.trail.clear();
+  session.resumeMatch();
+  counting = session.match.result.counting;
+  announce(CUES.counting, Infinity);
+  openCard(endCard(session.match), endOptions(session.match));
+}
+
+const openingOptions = () => [
+  { name: 'Take the last stone', run: () => audio.unlock() },
+  { name: 'Tactical challenges', wide: true, run: () => { audio.unlock(); openPicker(); } },
+];
 
 function openCard(content, actions) {
   card.show({ ...content, actions });
@@ -162,6 +212,7 @@ function viewState() {
   const aiming = session.canAim;
   return {
     ...stage,
+    ice: match.world.ice,
     stones: match.world.stones,
     deliveredId: match.world.delivered?.id ?? null,
     sweeping: match.crew.working,
@@ -179,16 +230,19 @@ function updateInterface(dt) {
   const cardOpen = card.isOpen;
   if (sweepState === 'spent') announce(CUES.spent, Infinity);
   if (cueHold > 0) cueHold -= dt;
-  else cue.say(match.throwing === PLAYER ? CUES.aim(match) : CUES.rivalThinking);
+  else cue.say(match.throwing === PLAYER ? CUES.aim(match, session.challenge) : CUES.rivalThinking);
   cue.update({
     hidden: cardOpen,
     showDecision: session.isOpening && canAim && !cardOpen,
     stones: match.world.stones,
     camera: renderer.camera,
   });
-  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, cardOpen, playerThrows: match.throwing === PLAYER });
+  const previewing = cardOpen && session.challenge && match.phase === 'ready';
+  banner.hidden = !previewing;
+  if (previewing) setText(banner, `${session.challenge.name} • ${session.challenge.goal}`);
+  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.challenge, cardOpen, playerThrows: match.throwing === PLAYER });
   scoreboard.update(match, phase);
-  setText(stripStatus, session.isSliding ? `Live ${session.slidingTeam === PLAYER ? 'red' : 'gold'}` : match.phase === 'ready' ? 'House' : 'End scored');
+  setText(stripStatus, session.isSliding ? `Live ${session.slidingTeam === PLAYER ? 'red' : 'gold'}` : previewing ? 'Preview' : match.phase === 'ready' ? 'House' : 'End scored');
   controls.update({
     aiming: canAim && !cardOpen,
     sliding: session.isSliding,
@@ -225,5 +279,5 @@ addEventListener('resize', resize);
 resize();
 // Read-only window on the running game for the play-tests in tests/.
 globalThis.broomline = { session, renderer };
-openCard(openingCard, [{ name: 'Take the last stone', run: () => audio.unlock() }]);
+openCard(openingCard, openingOptions());
 requestAnimationFrame(frame);

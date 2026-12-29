@@ -29,9 +29,9 @@ export class StoneWorld {
     this.contacts = [];
   }
 
-  /** A rehearsal copy: its own stones on the same ice, which rehearsals never sweep. */
+  /** A rehearsal copy: its own stones on a read-only view of the ice. */
   rehearse() {
-    const copy = new StoneWorld(this.stones.map((s) => ({ ...s })), this.ice);
+    const copy = new StoneWorld(this.stones.map((s) => ({ ...s })), this.ice.reading());
     if (this.delivered) copy.delivered = copy.stones.find((s) => s.id === this.delivered.id) ?? null;
     return copy;
   }

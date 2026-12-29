@@ -23,7 +23,7 @@ export class Match {
   }
 
   /** The opening problem: last end, last stone, red down by one with the hammer. */
-  static lastStone() {
+  static lastStone({ stones = createLastStoneLayout(), ice = null } = {}) {
     const match = new Match({ format: 'quick', hammer: 'red' });
     match.end = match.ends;
     match.score = { ...LAST_STONE_SCORE };
@@ -32,7 +32,8 @@ export class Match {
       { end: 2, hammer: 'yellow', team: 'yellow', points: 2 },
       { end: 3, hammer: 'red', team: null, points: 0 },
     ];
-    match.world.stones = createLastStoneLayout();
+    match.world.stones = stones;
+    if (ice) match.world.ice = ice;
     match.delivered = match.stonesPerTeam * 2 - 1;
     return match;
   }
@@ -60,6 +61,11 @@ export class Match {
     return this.end > this.ends;
   }
 
+  /** The very last stone of a match: the final end or an extra one, nothing left to come. */
+  get isFinalStone() {
+    return this.end >= this.ends && this.delivered === this.stonesInEnd - 1;
+  }
+
   get guardZoneOpen() {
     return this.delivered < this.guardZoneStones;
   }
@@ -78,6 +84,7 @@ export class Match {
     this.before = this.world.stones.filter((s) => s.inPlay).map((s) => ({ ...s }));
     this.protected = this.guardZoneOpen ? protectedGuards(this.world.stones, team) : [];
     const stone = createStone(`${team}-e${this.end}-${this.delivered + 1}`, team, 0, 0);
+    this.lastThrownId = stone.id;
     this.world.deliver(stone, shot);
     this.crew.rest();
     this.phase = 'sliding';

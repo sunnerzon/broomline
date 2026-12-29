@@ -1,12 +1,12 @@
 /** Colours shared by everything painted on the rink. */
 export const RINK = {
-  ice: '#d2e8f6',
+  ice: '#c6deeb',
   navy: '#12304a',
-  ringBlue: '#2b79b2',
-  ringWhite: '#f1f8fa',
-  ringRed: '#d9584f',
+  ringBlue: '#1a68a2',
+  ringWhite: '#eaf4f7',
+  ringRed: '#c44239',
   button: '#f9ffff',
-  hogRed: '#d9604f',
+  hogRed: '#cf5548',
   sweepCyan: '#79e9f8',
   board: '#0b1d2e',
   boardEdge: '#264a63',

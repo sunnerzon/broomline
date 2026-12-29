@@ -1,9 +1,12 @@
 import { STONE_RADIUS } from '../core/sheet.js';
+import { ArenaLight } from './arena-light.js';
 import { BrushTrail } from './brush-trail.js';
 import { Camera, SheetOverview } from './camera.js';
+import { IceSpray } from './ice-spray.js';
 import { IceSurface } from './ice-surface.js';
 import { ImpactEffects } from './impact-effects.js';
 import { RINK, makeCanvas } from './palette.js';
+import { PolishLayer } from './polish-layer.js';
 import {
   drawActiveRing, drawAimPath, drawAimThread, drawCountingHalo, drawForecast, drawMeasure, drawProjectedStop,
 } from './shot-guides.js';
@@ -24,6 +27,9 @@ export class RinkRenderer {
     this.camera = new Camera();
     this.overview = new SheetOverview();
     this.trail = new BrushTrail();
+    this.polish = new PolishLayer();
+    this.spray = new IceSpray();
+    this.light = new ArenaLight();
     this.ice = new IceSurface();
     this.sweepers = new Sweepers();
     this.impacts = new ImpactEffects();
@@ -54,6 +60,8 @@ export class RinkRenderer {
     camera.setViewport(state.mainView);
     camera.update(dt);
     this.impacts.update(dt);
+    this.trail.update(dt);
+    this.polish.read(state.ice);
     this.trackLeavingStones(state.stones, dt);
     const running = state.stones.find((s) => s.id === state.deliveredId) ?? null;
     this.sweepers.update(dt, {
@@ -62,6 +70,7 @@ export class RinkRenderer {
       sweeping: state.sweeping,
       visible: state.showSweepers && running?.inPlay,
     });
+    this.spray.update(dt, this.sweepers.scrubbingHeads());
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
@@ -85,8 +94,11 @@ export class RinkRenderer {
   drawMain(state) {
     const { ctx, camera, clock } = this;
     this.ice.draw(ctx, camera, this.dpr);
-    this.trail.drawTrails(ctx, camera);
+    this.polish.draw(ctx, camera);
+    this.trail.drawGlides(ctx, camera);
+    this.trail.drawMarks(ctx, camera);
     this.ice.drawReflections(ctx, camera);
+    this.light.draw(ctx, camera);
 
     const counting = state.counting ?? [];
     for (const stone of state.stones) {
@@ -111,6 +123,7 @@ export class RinkRenderer {
       const { broom, team, turn } = state.aim;
       drawSkipBroom(ctx, camera, { x: broom.x, y: broom.y, team, turn });
     }
+    this.spray.draw(ctx, camera);
     this.sweepers.draw(ctx, camera);
     this.impacts.draw(ctx, camera);
   }
@@ -121,7 +134,8 @@ export class RinkRenderer {
     ctx.fillStyle = RINK.stripPanel;
     ctx.fillRect(x, y, width, height);
     this.ice.drawOverview(ctx, overview, this.dpr);
-    this.trail.drawTrails(ctx, overview);
+    this.polish.draw(ctx, overview);
+    this.trail.drawGlides(ctx, overview);
     if (state.aim) drawAimThread(ctx, overview, state.aim.path);
     if (state.projected) drawProjectedStop(ctx, overview, state.projected, this.clock);
     const radius = Math.max(OVERVIEW_STONE_RADIUS, stoneScreenRadius(overview.scale));
