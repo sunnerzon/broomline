@@ -48,6 +48,37 @@ export function drawAimPath(ctx, camera, path) {
   ctx.restore();
 }
 
+/** The forecast run: a light dash from the stone to its ghost, plainly not a mark on the ice. */
+export function drawForecast(ctx, camera, from, path) {
+  if (!path.length) return;
+  ctx.save();
+  ctx.beginPath();
+  const start = camera.toScreen(from.x, from.y);
+  ctx.moveTo(start.x, start.y);
+  for (const p of path) ctx.lineTo(camera.originX + p.x * camera.scale, camera.originY + p.y * camera.scale);
+  ctx.setLineDash([12, 12]);
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = RINK.ringBlue;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Marks the running stone: cyan while it is swept, its team's colour otherwise. */
+export function drawActiveRing(ctx, camera, stone, sweeping) {
+  const at = camera.toScreen(stone.x, stone.y);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(at.x, at.y, STONE_RADIUS * camera.scale * 1.32, 0, Math.PI * 2);
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = sweeping ? 0.95 : 0.5;
+  ctx.strokeStyle = sweeping && stone.team === 'red' ? RINK.sweepCyan : TEAM_COLOURS[stone.team].main;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** The aim path as one thin line, for the overview. */
 export function drawAimThread(ctx, camera, path) {
   if (path.length < 2) return;

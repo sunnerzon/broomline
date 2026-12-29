@@ -1,13 +1,17 @@
 /** Colours shared by everything painted on the rink. */
 export const RINK = {
-  ice: '#d5e7f1',
+  ice: '#d2e8f6',
   navy: '#12304a',
-  teal: '#0b6072',
-  plum: '#5d2f68',
-  coral: '#d9553f',
-  board: '#0d1a27',
-  boardEdge: '#24455c',
-  boardText: '#9fc4d6',
+  ringBlue: '#2b79b2',
+  ringWhite: '#f1f8fa',
+  ringRed: '#d9584f',
+  button: '#f9ffff',
+  hogRed: '#d9604f',
+  sweepCyan: '#79e9f8',
+  board: '#0b1d2e',
+  boardEdge: '#264a63',
+  boardText: '#c4dbe8',
+  stripPanel: '#10263b',
 };
 
 export const TEAM_COLOURS = {

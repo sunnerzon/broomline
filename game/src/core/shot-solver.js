@@ -21,13 +21,20 @@ export function tracePath(ice, shot, { every = 12, stopAtX = Infinity } = {}) {
   return points;
 }
 
-/** Where a sliding stone would stop if nobody touched it or the ice again. */
-export function projectStop(ice, live, stopAtX = 8) {
+/**
+ * Where a sliding stone would stop if nobody touched it or the ice again.
+ * With `every`, the way there is returned too, one point per that many steps.
+ */
+export function projectStop(ice, live, stopAtX = 8, every = 0) {
   const world = new StoneWorld([], ice);
   const stone = { ...live };
+  const path = [];
   let i = 0;
-  while (stone.moving && stone.x < stopAtX && i++ < 9000) world.glide(stone, false);
-  return { x: stone.x, y: stone.y };
+  while (stone.moving && stone.x < stopAtX && i++ < 9000) {
+    world.glide(stone, false);
+    if (every && i % every === 0) path.push({ x: stone.x, y: stone.y });
+  }
+  return { x: stone.x, y: stone.y, path };
 }
 
 function rawStop(speed) {

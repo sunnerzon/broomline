@@ -5,7 +5,7 @@ import { IceSurface } from './ice-surface.js';
 import { ImpactEffects } from './impact-effects.js';
 import { RINK, makeCanvas } from './palette.js';
 import {
-  drawAimPath, drawAimThread, drawCountingHalo, drawMeasure, drawProjectedStop,
+  drawActiveRing, drawAimPath, drawAimThread, drawCountingHalo, drawForecast, drawMeasure, drawProjectedStop,
 } from './shot-guides.js';
 import { drawStone, stoneScreenRadius } from './stone-art.js';
 import { Sweepers, drawSkipBroom } from './sweepers.js';
@@ -93,11 +93,16 @@ export class RinkRenderer {
       if (counting.includes(stone.id)) drawCountingHalo(ctx, camera, stone, clock);
     }
     if (state.aim) drawAimPath(ctx, camera, state.aim.path);
-    if (state.projected) drawProjectedStop(ctx, camera, state.projected, clock);
+    const running = state.stones.find((s) => s.id === state.deliveredId && s.inPlay);
+    if (state.projected) {
+      if (running) drawForecast(ctx, camera, running, state.projected.path);
+      drawProjectedStop(ctx, camera, state.projected, clock);
+    }
 
     const radius = stoneScreenRadius(camera.scale);
     for (const stone of state.stones) if (stone.moving && stone.inPlay) this.drawMotion(stone);
     for (const stone of state.stones) this.drawStoneIn(camera, stone, radius);
+    if (running) drawActiveRing(ctx, camera, running, state.sweeping);
 
     if (state.measureFrom) {
       for (const stone of state.stones) if (counting.includes(stone.id)) drawMeasure(ctx, camera, stone);
@@ -113,7 +118,7 @@ export class RinkRenderer {
   drawOverview(state) {
     const { ctx, overview } = this;
     const { x, y, width, height } = state.overview;
-    ctx.fillStyle = RINK.board;
+    ctx.fillStyle = RINK.stripPanel;
     ctx.fillRect(x, y, width, height);
     this.ice.drawOverview(ctx, overview, this.dpr);
     this.trail.drawTrails(ctx, overview);
@@ -155,7 +160,7 @@ export class RinkRenderer {
     ctx.restore();
   }
 
-  /** Brackets around the stretch of ice the main view is showing. */
+  /** A frame around the stretch of ice the main view is showing. */
   drawCameraWindow() {
     const { ctx, overview, camera } = this;
     const { viewport } = camera;
@@ -169,14 +174,8 @@ export class RinkRenderer {
     const half = Math.min(strip.height / 2, 2.55 * overview.scale) - inset;
     const top = overview.originY - half;
     const bottom = overview.originY + half;
-    const arm = 9;
     ctx.beginPath();
-    for (const [edge, inward] of [[left, arm], [right, -arm]]) {
-      ctx.moveTo(edge + inward, top);
-      ctx.lineTo(edge, top);
-      ctx.lineTo(edge, bottom);
-      ctx.lineTo(edge + inward, bottom);
-    }
+    ctx.rect(left, top, right - left, bottom - top);
     ctx.lineJoin = 'miter';
     ctx.lineWidth = 4;
     ctx.strokeStyle = RINK.board;

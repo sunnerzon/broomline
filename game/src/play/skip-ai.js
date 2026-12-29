@@ -9,6 +9,8 @@ export const SKILL = {
   player: { weight: 0.0022, line: 0.0006 },
   rival: { weight: 0.0045, line: 0.0022 },
 };
+const THROWN_SHORT = 0.9;    // metres
+const JUDGE_WEIGHT_FROM = -15; // the skip watches the first half before calling the brooms
 const SHORTLIST = 7;
 const REHEARSALS = 7;
 
@@ -93,6 +95,17 @@ export function* planShot(match, random, skill = SKILL.rival) {
   return shortlist.reduce((best, option) => (option.value > best.value ? option : best));
 }
 
+/**
+ * The delivery for a planned shot. Draws and guards are let go a little light on purpose:
+ * brooms can add length but never take it away.
+ */
+export function releaseForSweepers(ice, plan) {
+  if (plan.kind === 'takeout') return plan.shot;
+  const speed = speedToStopAt(plan.x - THROWN_SHORT);
+  const broomY = solveBroom(ice, { x: plan.x - THROWN_SHORT, y: plan.y, speed, turn: plan.turn });
+  return { speed, aimAngle: angleToBroom(broomY), turn: plan.turn };
+}
+
 /** The rival's own sweeping call, made from the running stone and the shot that was wanted. */
 export function rivalWantsSweep(ice, stone, plan) {
   if (!stone?.moving || stone.touched) return false;
@@ -101,7 +114,8 @@ export function rivalWantsSweep(ice, stone, plan) {
     const arrival = projectStop(ice, stone, plan.x);
     return arrival.x < plan.x - 0.05 || (arrival.y - plan.y) * plan.turn > 0.05;
   }
+  if (stone.x < JUDGE_WEIGHT_FROM) return false;
   const stop = projectStop(ice, stone);
-  if (stop.x < plan.x - 0.15) return true;
+  if (stop.x < plan.x - 0.08) return true;
   return (stop.y - plan.y) * plan.turn > 0.2 && stop.x < plan.x + 0.25;
 }

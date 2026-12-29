@@ -55,8 +55,10 @@ export class ShotInput {
   }
 
   keyDown(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey || this.handlers.isBlocked()) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const { code } = event;
+    if (code === 'KeyM' && !event.repeat) this.handlers.sound(); // sound is not part of the shot
+    if (this.handlers.isBlocked()) return;
     if (code === 'Space' || code.startsWith('Arrow')) event.preventDefault();
     this.handlers.gesture();
     this.held.add(code);
@@ -67,7 +69,6 @@ export class ShotInput {
     else if (code === 'KeyT') this.handlers.turn();
     else if (code === 'Enter') this.handlers.deliver();
     else if (code === 'Escape') this.cancelPull();
-    else if (code === 'KeyM') this.handlers.sound();
   }
 
   keyUp(event) {

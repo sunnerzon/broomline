@@ -97,21 +97,27 @@ export function drawSkipBroom(ctx, camera, { x, y, team, turn }) {
     broomAngle: Math.PI / 2, signal: turn,
   });
 
-  // Target ring with an arrow showing which way the handle will turn.
+  // The broom target: a sighting cross, with a small arrow for the way the handle turns.
   ctx.lineCap = 'round';
-  for (const [width, colour] of [[0.075, 'rgba(255,255,255,0.95)'], [0.036, colours.dark]]) {
+  for (const [width, colour] of [[0.07, 'rgba(255,255,255,0.9)'], [0.03, '#124a72']]) {
     ctx.strokeStyle = colour;
     ctx.lineWidth = width;
     ctx.beginPath();
-    const start = turn > 0 ? -2.5 : -0.64;
-    const end = start + (turn > 0 ? 4.4 : -4.4);
-    ctx.arc(x, y, 0.23, start, end, turn < 0);
-    const tipX = x + Math.cos(end) * 0.23;
-    const tipY = y + Math.sin(end) * 0.23;
+    ctx.arc(x, y, 0.16, 0, Math.PI * 2);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      ctx.moveTo(x + dx * 0.09, y + dy * 0.09);
+      ctx.lineTo(x + dx * 0.23, y + dy * 0.23);
+    }
+    const start = turn > 0 ? -1.2 : 1.2;
+    const end = -start;
+    ctx.moveTo(x + Math.cos(start) * 0.33, y + Math.sin(start) * 0.33);
+    ctx.arc(x, y, 0.33, start, end, turn < 0);
+    const tip = { x: x + Math.cos(end) * 0.33, y: y + Math.sin(end) * 0.33 };
     const course = end + (turn > 0 ? Math.PI / 2 : -Math.PI / 2);
-    ctx.moveTo(tipX - Math.cos(course - 0.6) * 0.11, tipY - Math.sin(course - 0.6) * 0.11);
-    ctx.lineTo(tipX, tipY);
-    ctx.lineTo(tipX - Math.cos(course + 0.6) * 0.11, tipY - Math.sin(course + 0.6) * 0.11);
+    for (const spread of [-0.6, 0.6]) {
+      ctx.moveTo(tip.x, tip.y);
+      ctx.lineTo(tip.x - Math.cos(course + spread) * 0.1, tip.y - Math.sin(course + spread) * 0.1);
+    }
     ctx.stroke();
   }
   ctx.restore();

@@ -1,8 +1,26 @@
 import { callForWeight } from '../play/delivery.js';
+import { setText } from './set-text.js';
 
 const byId = (id) => document.getElementById(id);
+const LOW_ENERGY = 0.25;
 
-/** The readouts and buttons for weight, turn and sweeping. */
+const SWEEP_HINTS = {
+  idle: 'Locked',
+  waiting: 'After release',
+  ready: 'Hold space',
+  sweeping: 'Held',
+  spent: 'No energy',
+  'rival-stone': 'Opponent turn',
+  'rival-sweeping': 'Opponent turn',
+};
+const ENERGY_NAMES = {
+  sweeping: 'Sweeping',
+  spent: 'Spent · brooms up',
+  'rival-stone': 'Gold brooms up',
+  'rival-sweeping': 'Gold sweeping',
+};
+
+/** The footer: turn, weight, deliver, sweep, energy and sound, each showing whether it can be used. */
 export class ShotControls {
   constructor({ onTurn, onDeliver, onSweep, onSound }) {
     this.turn = byId('turn-button');
@@ -23,19 +41,38 @@ export class ShotControls {
     for (const button of [this.turn, this.deliver, this.sweep, this.sound]) button.tabIndex = -1;
   }
 
-  update({ aiming, sliding, delivery, crew, rivalSweeping, muted }) {
+  update({ aiming, sliding, delivery, energy, sweepState, muted }) {
+    this.showDelivery(aiming, sliding, delivery);
+    this.showSweeping(sweepState, energy);
+    setText(byId('sound-name'), muted ? 'Sound off' : 'Sound on');
+  }
+
+  showDelivery(aiming, sliding, delivery) {
     this.turn.disabled = this.deliver.disabled = !aiming;
-    this.sweep.disabled = !sliding;
-    setText(this.turn, delivery.turn > 0 ? 'Turn: clockwise, curls down' : 'Turn: counter-clockwise, curls up');
-    setText(byId('weight-name'), `Weight: ${callForWeight(delivery.weight)} (${Math.round(delivery.weight * 100)})`);
-    byId('weight-bar').value = delivery.weight;
-    byId('sweep-energy').value = crew.energy;
-    const state = rivalSweeping ? 'Yellow sweeping' : crew.working ? 'Sweeping' : crew.energy === 0 ? 'Spent' : 'Brooms up';
-    setText(byId('sweep-state'), `${state}, ${Math.round(crew.energy * 100)}% energy`);
-    setText(this.sound, muted ? 'Sound off' : 'Sound on');
+    byId('weight-block').classList.toggle('live', aiming);
+    const clockwise = delivery.turn > 0;
+    setText(byId('turn-name'), clockwise ? 'CW' : 'CCW');
+    byId('turn-icon').classList.toggle('mirrored', !clockwise);
+    setText(byId('turn-hint'), `Curls ${clockwise ? 'down' : 'up'} · Q / E`);
+    setText(byId('weight-name'), callForWeight(delivery.weight));
+    setText(byId('weight-value'), String(Math.round(delivery.weight * 100)));
+    fill('weight-bar', delivery.weight);
+    setText(byId('deliver-hint'), aiming ? 'Enter' : sliding ? 'Released' : 'Locked');
+  }
+
+  showSweeping(state, energy) {
+    const low = state === 'sweeping' && energy < LOW_ENERGY;
+    this.sweep.disabled = !['waiting', 'ready', 'sweeping'].includes(state);
+    this.sweep.className = state === 'sweeping' ? (low ? 'held low' : 'held') : state === 'ready' ? 'ready' : '';
+    setText(byId('sweep-hint'), SWEEP_HINTS[state]);
+    byId('energy-block').className = `gauge ${state.startsWith('rival') ? 'rival' : low ? 'low' : state === 'sweeping' ? 'sweeping' : ''}`;
+    setText(byId('energy-name'), low ? 'Low energy' : ENERGY_NAMES[state] ?? 'Brooms up');
+    // Round up, so 0% is shown only when the crew really is spent.
+    setText(byId('energy-value'), `${Math.ceil(energy * 100)}%`);
+    fill('energy-bar', energy);
   }
 }
 
-function setText(element, text) {
-  if (element.textContent !== text) element.textContent = text;
+function fill(id, share) {
+  byId(id).firstElementChild.style.transform = `scaleX(${share.toFixed(3)})`;
 }

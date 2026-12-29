@@ -49,11 +49,14 @@ export class IceSurface {
     const { x, width } = camera.viewport;
     const period = LIGHT_PERIOD * camera.scale;
     const slide = (camera.originX - x) * LIGHT_PARALLAX;
+    ctx.save();
+    ctx.globalAlpha *= 0.45; // a sheen, never a glare over the rings
     let left = x + (slide % period) - period;
     const top = camera.originY - SIDE_LINE * camera.scale;
     for (; left < x + width; left += period) {
       if (left + period > x) ctx.drawImage(this.lamps, left, top, period, SIDE_LINE * 2 * camera.scale);
     }
+    ctx.restore();
   }
 
   drawOverview(ctx, overview, dpr) {
@@ -115,11 +118,11 @@ export class IceSurface {
 
 function paintBareIce(ctx, from, to) {
   const across = ctx.createLinearGradient(0, -SIDE_LINE, 0, SIDE_LINE);
-  across.addColorStop(0, '#bcd3e2');
+  across.addColorStop(0, '#bcd8ea');
   across.addColorStop(0.16, RINK.ice);
-  across.addColorStop(0.5, '#e6f2f8');
+  across.addColorStop(0.5, '#e3f3fc');
   across.addColorStop(0.84, RINK.ice);
-  across.addColorStop(1, '#bad1e0');
+  across.addColorStop(1, '#bad6e8');
   ctx.fillStyle = across;
   ctx.fillRect(from, -3, to - from, 6);
 }
@@ -144,13 +147,13 @@ function paintHouse(ctx, tee, hairline) {
     g.addColorStop(1, `rgba(4,26,40,${alpha})`);
     disc(radius, g);
   };
-  disc(RING_RADII.twelve, lit(RING_RADII.twelve, '#19798a', RINK.teal, '#084c5e'));
-  innerShade(RING_RADII.twelve, 0.12, 0.32);
-  disc(RING_RADII.eight, lit(RING_RADII.eight, '#f5fbfe', '#e4f0f7', '#cfe2ed'));
+  disc(RING_RADII.twelve, lit(RING_RADII.twelve, '#3585bf', RINK.ringBlue, '#246ba0'));
+  innerShade(RING_RADII.twelve, 0.1, 0.2);
+  disc(RING_RADII.eight, lit(RING_RADII.eight, '#f8fcfd', RINK.ringWhite, '#e2eef3'));
   innerShade(RING_RADII.eight, 0.07, 0.14);
-  disc(RING_RADII.four, lit(RING_RADII.four, '#7d468a', RINK.plum, '#46204f'));
-  innerShade(RING_RADII.four, 0.07, 0.3);
-  disc(RING_RADII.button, '#eef7fb');
+  disc(RING_RADII.four, lit(RING_RADII.four, '#e2675d', RINK.ringRed, '#c94a42'));
+  innerShade(RING_RADII.four, 0.06, 0.18);
+  disc(RING_RADII.button, RINK.button);
   // A thin pale scribe line keeps every edge crisp.
   ctx.lineWidth = Math.max(0.012, hairline);
   ctx.strokeStyle = 'rgba(240,250,255,0.7)';
@@ -174,7 +177,7 @@ function paintLines(ctx, hairline) {
   for (const [tee, facing] of [[0, 1], [NEAR_TEE, -1]]) {
     across(tee, thin, RINK.navy);
     across(tee + facing * BACK_LINE, thin, RINK.navy);
-    across(tee + facing * HOG_LINE, 0.1, RINK.coral);
+    across(tee + facing * HOG_LINE, 0.1, RINK.hogRed);
   }
   ctx.fillStyle = 'rgba(18,48,74,0.8)';
   for (const side of [-1, 1]) ctx.fillRect(SHEET_START, side * (SIDE_LINE - 0.03) - thin / 2, 50, thin);
@@ -194,8 +197,8 @@ function paintHack(ctx) {
 function paintIceWordmarks(ctx) {
   for (const x of [-11.6, -17.4, -23.2]) {
     ctx.globalAlpha = 0.2;
-    text(ctx, 'BROOMLINE', x, -1.12, 0.42, RINK.teal);
-    text(ctx, 'EVERY SWEEP COUNTS', x, 1.12, 0.2, RINK.teal);
+    text(ctx, 'BROOMLINE', x, -1.12, 0.42, RINK.ringBlue);
+    text(ctx, 'EVERY SWEEP COUNTS', x, 1.12, 0.2, RINK.ringBlue);
     ctx.globalAlpha = 1;
   }
 }
@@ -220,7 +223,7 @@ function paintBoards(ctx, hairline, detailed) {
       for (const side of [-1, 1]) {
         const which = (i + (side > 0 ? 1 : 0)) % slogans.length;
         text(ctx, slogans[which], x, side * 2.474, 0.098, which === 0 ? '#e9f5fb' : RINK.boardText);
-        ctx.fillStyle = which === 0 ? RINK.coral : '#2f8c9c';
+        ctx.fillStyle = which === 0 ? RINK.hogRed : RINK.sweepCyan;
         ctx.fillRect(x + 1.13, side * 2.474 - 0.035, 0.09, 0.07);
       }
     }
@@ -239,7 +242,7 @@ function paintEndBoard(ctx, from, to, facing, detailed) {
   shade.addColorStop(1, 'rgba(14,42,64,0)');
   ctx.fillStyle = shade;
   ctx.fillRect(Math.min(edge, edge - facing * 0.2), -SIDE_LINE, 0.2, SIDE_LINE * 2);
-  ctx.fillStyle = RINK.coral;
+  ctx.fillStyle = RINK.hogRed;
   ctx.fillRect(facing > 0 ? edge : edge - 0.045, -3, 0.045, 6);
   if (!detailed) return;
   ctx.save();
@@ -248,7 +251,7 @@ function paintEndBoard(ctx, from, to, facing, detailed) {
   for (const across of [-1.5, 0, 1.5]) {
     text(ctx, 'BROOMLINE', across, 0, 0.1, across ? RINK.boardText : '#e9f5fb');
     if (across) {
-      ctx.fillStyle = RINK.coral;
+      ctx.fillStyle = RINK.hogRed;
       ctx.fillRect(across / 2 - 0.045, -0.035, 0.09, 0.07);
     }
   }

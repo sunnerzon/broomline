@@ -4,7 +4,7 @@ import { projectStop } from '../core/shot-solver.js';
 import { createRandom } from '../core/random.js';
 import { Delivery, withHandError } from './delivery.js';
 import { Match } from './match.js';
-import { SKILL, planShot, rivalWantsSweep } from './skip-ai.js';
+import { SKILL, planShot, releaseForSweepers, rivalWantsSweep } from './skip-ai.js';
 
 export const PLAYER = 'red';
 const SLIDE_RATE = 2.4;       // sheet seconds per real second, so a 25 s draw takes about 11
@@ -38,6 +38,7 @@ export class Session {
 
   begin(match) {
     this.match = match;
+    this.events.matchBegan();
     this.beginTurn();
   }
 
@@ -59,6 +60,16 @@ export class Session {
 
   get canAim() {
     return this.match.phase === 'ready' && this.match.throwing === PLAYER;
+  }
+
+  /** Everything the sweeping controls need to know about the running stone. */
+  get sweepState() {
+    const { crew, world } = this.match;
+    if (!this.isSliding) return 'idle';
+    if (this.slidingTeam !== PLAYER) return crew.working ? 'rival-sweeping' : 'rival-stone';
+    if (crew.spent) return 'spent';
+    if (crew.working) return 'sweeping';
+    return world.delivered?.x < RELEASE_LINE ? 'waiting' : 'ready';
   }
 
   get isSliding() {
@@ -96,7 +107,7 @@ export class Session {
     if (this.plan && this.clock >= SHORTEST_THINK) {
       this.events.rivalCalled(this.plan);
       this.thinking = null;
-      this.release(withHandError(this.plan.shot, this.random, SKILL.rival));
+      this.release(withHandError(releaseForSweepers(this.match.world.ice, this.plan), this.random, SKILL.rival));
     }
   }
 
@@ -119,11 +130,12 @@ export class Session {
     const { world } = this.match;
     const stone = world.delivered;
     const readable = stone?.moving && !stone.touched && stone.x > RELEASE_LINE;
-    this.projected = readable ? { ...projectStop(world.ice, stone), team: stone.team } : null;
+    this.projected = readable ? { ...projectStop(world.ice, stone, undefined, 40), team: stone.team } : null;
     this.rivalSweeps = Boolean(readable && this.slidingTeam !== PLAYER && rivalWantsSweep(world.ice, stone, this.plan));
   }
 
   finish({ violated, result }) {
+    this.events.stonesRested();
     this.projected = null;
     if (violated) this.events.guardRestored(this.slidingTeam);
     if (result) this.events.endScored(result);

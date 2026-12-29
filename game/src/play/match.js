@@ -92,7 +92,7 @@ export class Match {
   }
 
   finishDelivery() {
-    this.crew.working = false;
+    this.crew.rest();
     const violated = guardZoneViolated(this.protected, this.world.stones);
     if (violated) this.world.stones = this.before; // the thrown stone comes off, the rest go back
     this.world.stones = this.world.stones.filter((s) => s.inPlay);
@@ -113,6 +113,11 @@ export class Match {
     this.phase = decided ? 'finished' : 'endScored';
   }
 
+  /** Who holds the hammer from here on: once an end is scored, that is the next end's. */
+  get hammerNext() {
+    return this.phase === 'endScored' ? nextHammer(this.hammer, this.result) : this.hammer;
+  }
+
   get winner() {
     if (this.phase !== 'finished') return null;
     return this.score.red > this.score.yellow ? 'red' : 'yellow';
@@ -120,7 +125,7 @@ export class Match {
 
   nextEnd() {
     if (this.phase !== 'endScored') throw new Error(`no next end while ${this.phase}`);
-    const hammer = nextHammer(this.hammer, this.result);
+    const hammer = this.hammerNext;
     this.end++;
     this.startEnd(hammer);
   }

@@ -95,10 +95,10 @@ export class BrushTrail {
       const by = y + Math.cos(heading) * offset;
       this.line(ax, ay, bx, by, width, colour);
     };
-    strip(0, BAND_WIDTH, 'rgba(44,146,200,0.42)');
-    strip(0, BAND_WIDTH * 0.72, 'rgba(24,120,180,0.24)');
+    strip(0, BAND_WIDTH, 'rgba(70,200,222,0.44)');
+    strip(0, BAND_WIDTH * 0.72, 'rgba(28,160,196,0.24)');
     strip(-BAND_WIDTH * 0.47, 0.022, 'rgba(255,255,255,0.75)');
-    strip(BAND_WIDTH * 0.47, 0.022, 'rgba(18,86,128,0.4)');
+    strip(BAND_WIDTH * 0.47, 0.022, 'rgba(14,104,140,0.45)');
   }
 
   scrub(from, to, phaseA, phaseB, strength) {
@@ -107,7 +107,7 @@ export class BrushTrail {
     for (let i = 0; i < BRISTLES; i++) {
       const along = (i / (BRISTLES - 1) - 0.5) * HEAD_LENGTH;
       const alpha = strength * (0.2 + 0.5 * this.random.next());
-      const colour = i % 3 === 1 ? `rgba(16,92,140,${alpha * 0.62})` : `rgba(255,255,255,${alpha})`;
+      const colour = i % 3 === 1 ? `rgba(12,110,150,${alpha * 0.62})` : `rgba(255,255,255,${alpha})`;
       const ax = from.x + Math.cos(from.heading) * along - Math.sin(from.heading) * a;
       const ay = from.y + Math.sin(from.heading) * along + Math.cos(from.heading) * a;
       const bx = to.x + Math.cos(to.heading) * along - Math.sin(to.heading) * b;

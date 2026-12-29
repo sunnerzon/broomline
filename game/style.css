@@ -1,14 +1,165 @@
-/* Functional placeholder layout: the finished interface follows the design mock-ups. */
+:root {
+  --midnight: #071323;
+  --panel: #10263b;
+  --panel-alt: #142f48;
+  --border: #264a63;
+  --light: #f4fcff;
+  --muted: #9db8cc;
+  --cyan: #79e9f8;
+  --teal: #1d6877;
+  --red: #f24f43;
+  --gold: #ffbf3f;
+  --digits: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #10181f; color: #eef3f6; font: 15px/1.4 system-ui, sans-serif; }
-#rink { position: fixed; inset: 0; touch-action: none; }
-#scoreboard { position: fixed; inset: 0 0 auto; height: 84px; padding: 8px 20px; display: flex; gap: 24px; align-items: center; pointer-events: none; }
-#scoreboard table { border-collapse: collapse; }
-#scoreboard th, #scoreboard td { padding: 1px 9px; border: 1px solid #45545f; text-align: center; font-weight: 400; }
-#shot-controls { position: fixed; inset: auto 0 0; height: 76px; padding: 10px 20px; display: flex; gap: 20px; align-items: center; }
-#shot-controls progress { display: block; width: 180px; }
-button { font: inherit; padding: 8px 16px; }
-#call-line { position: fixed; top: 112px; left: 0; right: 0; margin: 0; text-align: center; color: #10181f; pointer-events: none; }
-#panel { max-width: 560px; }
-#panel::backdrop { background: rgb(0 0 0 / .25); }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--midnight); color: var(--light); font: 14px/1.3 system-ui, "Segoe UI", "DejaVu Sans", sans-serif; user-select: none; }
 [hidden] { display: none !important; }
+#rink { position: fixed; inset: 0; touch-action: none; }
+.red { color: var(--red); }
+.yellow { color: var(--gold); }
+.team-mark { width: 16px; height: 16px; flex: none; vertical-align: -3px; }
+
+/* Header: wordmark, line score, match status */
+#top-bar { position: fixed; inset: 0 0 auto; height: 84px; padding: 7px 20px; display: flex; gap: 27px; border-bottom: 2px solid var(--border); pointer-events: none; }
+#wordmark { width: 177px; flex: none; display: grid; grid-template-columns: 34px 1fr; column-gap: 5px; align-items: center; align-content: center; }
+#wordmark svg { width: 34px; }
+#wordmark strong { font-size: 21px; letter-spacing: .01em; }
+#wordmark span { grid-column: 1 / -1; margin-top: 6px; color: var(--muted); font-size: 9.5px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+#line-score, #match-status { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+#line-score { padding: 2px 6px; flex: 0 1 auto; min-width: 0; }
+#line-score table { height: 100%; }
+#match-status { margin-left: auto; width: 351px; flex: 0 1 351px; min-width: 210px; padding: 6px 16px 6px 12px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+#end-label { grid-column: 1 / -1; color: var(--cyan); font-weight: 700; text-transform: uppercase; }
+#phase-label { font-size: 17px; text-transform: uppercase; white-space: nowrap; }
+#big-score { font: 700 31px/1 var(--digits); white-space: nowrap; }
+
+/* Line score, shared by the header and the final card */
+.line-score { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.line-score th, .line-score td { padding: 0; text-align: center; min-width: var(--end-width, 42px); }
+.line-score thead th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+.line-score tbody th { min-width: 116px; text-align: left; font-size: 14px; text-transform: uppercase; white-space: nowrap; }
+.line-score tbody td { font: 700 17px/1.25 var(--digits); }
+.line-score thead th:first-child { text-align: left; padding-left: 7px; }
+.line-score .total { min-width: 62px; }
+.line-score tbody .total { font-size: 20px; }
+.line-score .hammer { min-width: 100px; }
+.line-score .left { min-width: 62px; }
+.hammer-badge { display: inline-block; padding: 3px 17px; border: 1px solid var(--border); border-radius: 5px; background: var(--panel-alt); font: 700 11px/1.1 system-ui, sans-serif; vertical-align: 2px; }
+
+/* Cues on the ice */
+#cue, #decision { position: fixed; background: rgb(16 45 69 / .96); border: 1px solid var(--border); border-radius: 8px; pointer-events: none; }
+#cue { left: 22px; top: calc(var(--ice-top) + 28px); width: min(510px, 40vw); padding: 8px 13px; display: grid; gap: 3px; }
+#cue.lower { top: calc(var(--ice-bottom) - 88px); }
+#cue-title { color: var(--cyan); font-size: 17px; text-transform: uppercase; }
+#decision { left: 28px; top: calc(var(--ice-bottom) - 113px); padding: 11px 14px; display: grid; grid-template-columns: auto auto; column-gap: 34px; }
+#decision > strong { grid-column: 1 / -1; color: var(--cyan); font-size: 12px; text-transform: uppercase; }
+#decision p { margin: 5px 0 0; display: grid; }
+#decision b { font-size: 18px; text-transform: uppercase; white-space: nowrap; }
+#decision span { color: var(--muted); }
+
+/* Whole-sheet strip: the frame lies over the canvas */
+#sheet-strip { position: fixed; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 0 0 5px var(--midnight); pointer-events: none; }
+#sheet-strip > * { position: absolute; left: 10px; font-style: normal; font-weight: 700; text-transform: uppercase; }
+#sheet-strip strong { top: 5px; color: var(--cyan); }
+#sheet-strip span { top: 23px; color: var(--muted); font-size: 10px; }
+#strip-status { left: auto; right: 10px; bottom: 7px; width: 66px; text-align: right; color: var(--cyan); font-size: 11px; }
+
+/* Footer controls */
+#shot-controls { position: fixed; inset: auto 0 0; height: 76px; padding: 8px 20px 11px; border-top: 2px solid var(--border); display: grid; grid-template-columns: 200fr 235fr 164fr 175fr 276fr 138fr; gap: 10px; }
+#shot-controls > * { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 7px; background: var(--panel-alt); color: var(--muted); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
+#shot-controls button { outline: none; } /* worked by the keys printed on them, never by focus */
+#card .primary:focus-visible { outline: 2px solid rgb(121 233 248 / .5); }
+#shot-controls button { padding: 0 8px; display: grid; align-content: center; justify-items: center; gap: 3px; }
+#shot-controls button:disabled { cursor: default; }
+#shot-controls b { font-size: 17px; text-transform: uppercase; white-space: nowrap; }
+#shot-controls small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+#shot-controls #turn-button { justify-items: start; }
+#turn-button:enabled, #sound-button { color: var(--light); }
+#turn-button b { font-size: 15px; }
+#turn-icon { width: 15px; height: 15px; vertical-align: -2px; }
+#turn-icon.mirrored { transform: scaleX(-1); }
+#turn-button small, #sound-button small { color: var(--muted); }
+#deliver-button:enabled, #sweep-button.ready { color: var(--light); background: #205467; border-color: var(--cyan); }
+#deliver-button:enabled small, #sweep-button.ready small { color: var(--cyan); }
+#deliver-button:enabled:hover { background: #28667b; }
+#deliver-button:enabled:active { background: var(--teal); transform: translateY(1px); }
+#sweep-button b { font-size: 20px; line-height: 1.1; }
+#sweep-button.held { color: var(--light); background: #1b7383; border-color: var(--cyan); box-shadow: inset 0 3px 9px rgb(0 16 28 / .65), 0 0 0 1px var(--cyan), 0 0 14px rgb(121 233 248 / .45); }
+#sweep-button.held > * { transform: translateY(1px); }
+#sweep-button.held small { color: var(--cyan); }
+#sweep-button.held.low { border-color: var(--red); }
+.gauge { padding: 5px 11px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.gauge > span { font-weight: 700; font-size: 14px; text-transform: uppercase; white-space: nowrap; }
+#shot-controls .gauge > span b { margin-left: 5px; font-size: 14px; }
+.gauge output { color: var(--light); font: 700 18px/1.1 var(--digits); }
+#weight-block.live > span { color: var(--light); }
+.bar { grid-column: 1 / -1; position: relative; height: 13px; overflow: hidden; border: 1px solid #3a5a74; border-radius: 7px; background: #24405a; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--fill, var(--cyan)); transform-origin: left; }
+#weight-bar { --fill: #67a3b5; }
+#weight-block.live #weight-bar { --fill: var(--cyan); }
+#weight-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #10263b calc(25% - 1px) 25%); }
+#energy-block.sweeping > span { color: var(--cyan); }
+#energy-block.low > span { color: var(--red); }
+#energy-block.low .bar { --fill: var(--red); }
+#energy-block.rival > span { color: var(--gold); }
+#energy-block.rival .bar { --fill: var(--gold); }
+
+/* One card at a time, on the ice to the left of the house */
+#card { position: fixed; margin: 0; left: 27px; top: var(--ice-top); width: var(--card-width); max-height: var(--card-height); overflow: auto; padding: 18px 22px; border: 2px solid var(--cyan); border-radius: 14px; background: #10293e; color: var(--light); box-shadow: 0 10px 34px rgb(7 19 35 / .35); }
+#card::backdrop { background: none; }
+#card .eyebrow { margin: 0; color: var(--cyan); font-weight: 700; text-transform: uppercase; }
+#card h1 { margin: 8px 0 6px; font-size: 38px; line-height: 1.1; text-transform: uppercase; }
+#card .stakes { margin: 0 0 12px; font-size: 15px; font-weight: 700; text-transform: uppercase; }
+#card .option { margin: 0 0 10px; padding: 13px 14px; display: flex; gap: 26px; align-items: baseline; border: 1px solid #3a6478; border-radius: 8px; background: #183c51; font-weight: 700; }
+#card .option b { font-size: 20px; text-transform: uppercase; }
+#card .option span { font-size: 15px; }
+#card p { margin: 0 0 6px; }
+#card .muted { color: var(--muted); font-size: 15px; }
+#card .cyan { color: var(--cyan); }
+#card .score { font: 700 50px/1.05 var(--digits); white-space: nowrap; }
+#card .score-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 2px 0 14px; }
+#card .score-label { color: var(--muted); font-size: 15px; font-weight: 700; text-transform: uppercase; }
+#card .hammer-line { font-size: 16px; font-weight: 700; }
+#card .hammer-line .team-mark { width: 22px; height: 22px; margin-right: 6px; vertical-align: -5px; }
+#card .line-score { --end-width: 30px; width: 100%; }
+#card .table-frame { margin: 0 0 14px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: #0c2131; }
+#card .line-score tbody td, #card .line-score tbody th { height: 34px; }
+#card .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 14px; }
+#card .actions button { padding: 11px; display: grid; justify-items: center; border: 1px solid var(--border); border-radius: 8px; background: #183c51; }
+#card .actions button b { font-size: 16px; text-transform: uppercase; }
+#card .actions button small { color: var(--muted); font-size: 13px; }
+#card .actions button:hover { background: #20506a; }
+#card .actions .primary { grid-column: 1 / -1; padding: 13px; border: 2px solid var(--cyan); background: var(--teal); }
+#card .actions .primary b { font-size: 19px; }
+#card .actions .primary:hover { background: #257e90; }
+#card .actions .wide { grid-column: 1 / -1; }
+
+@media (max-width: 1240px) {
+  #top-bar { gap: 14px; }
+  .line-score { --end-width: 30px; }
+  #line-score .hammer { min-width: 84px; }
+  .hammer-badge { padding: 3px 9px; }
+  #match-status { padding: 6px 10px; }
+  #phase-label { font-size: 14px; white-space: normal; }
+  #big-score { font-size: 25px; }
+}
+@media (max-width: 1060px) {
+  #wordmark { display: none; }
+  #shot-controls { padding-inline: 10px; gap: 6px; }
+  #shot-controls b, .gauge > span, #shot-controls .gauge > span b { font-size: 12px; }
+  #shot-controls small { font-size: 9px; }
+}
+@media (max-height: 760px) {
+  #card { padding: 12px 18px; }
+  #card h1 { font-size: 29px; margin: 4px 0; }
+  #card .option { padding: 8px 12px; margin-bottom: 7px; }
+  #card .score { font-size: 38px; }
+  #card .score-row { margin-bottom: 8px; }
+  #card .line-score tbody td, #card .line-score tbody th { height: 25px; }
+  #card .table-frame { margin-bottom: 8px; }
+  #card .actions { margin-top: 8px; gap: 7px 10px; }
+  #card .actions button, #card .actions .primary { padding: 7px; }
+}

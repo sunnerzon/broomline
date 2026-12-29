@@ -1,34 +1,75 @@
-import { lineScoreTable } from './scoreboard.js';
+import { endLabel, lineScoreTable } from './scoreboard.js';
+import { TEAM_NAMES, teamMark } from './team-badge.js';
 
-const SHOT_WORDS = { draw: 'a draw', guard: 'a guard', takeout: 'a take-out' };
-const TEAM = { red: 'Red', yellow: 'Yellow' };
-const times = (points) => (points === 1 ? '1 point' : `${points} points`);
-
-export const describeRivalCall = (plan) => `Yellow calls ${SHOT_WORDS[plan.kind]}`;
-
-export const openingBrief = {
-  title: 'Last stone. You trail 1–2.',
-  body: `<p>You are Red, it is the final end and you hold the hammer.</p>
-    <ul><li><b>Draw</b> round the guard, closer to the centre than Yellow: 1 point, tied, extra end.</li>
-    <li><b>Take out</b> Yellow's shot stone and stay: 2 points and the match.</li>
-    <li>Miss, and Yellow wins.</li></ul>
-    <p>Move the mouse to place the broom. Press and pull left for weight, let go to throw. Right-click or T changes the turn.
-    Hold Space or SWEEP while it slides: it runs further and straighter.</p>
-    <p>Keys: ↑ ↓ broom, ← → weight, Q E turn, Enter throw, Space sweep, F faster, M sound.</p>`,
+const RIVAL_CALLS = {
+  draw: ['Gold calls a draw', 'A stone to rest in the rings.'],
+  guard: ['Gold calls a guard', 'A stone to rest in front of the house.'],
+  takeout: ['Gold calls a take-out', 'A hard stone to remove one of yours.'],
 };
 
-export function endReport(match, result) {
-  if (!result.team) return { title: 'Blank end', body: `<p>${TEAM[match.hammer]} keeps the hammer.</p>` };
-  const rival = result.team === 'red' ? 'Yellow' : 'Red';
+export const CUES = {
+  aim: (match) => [`Your stone · ${match.end === match.ends ? 'final end' : endLabel(match)}`, 'Move broom • drag left for weight • release to throw'],
+  slide: ['Hold space to sweep', 'Brushing carries the stone further and straighter.'],
+  spent: ['Sweepers are spent', 'Brooms stay up until the next stone.'],
+  rivalThinking: ['Gold to throw', 'Their skip is reading the ice.'],
+  rivalCall: (plan) => RIVAL_CALLS[plan.kind],
+  guardRestored: ['Free guard zone', 'Too early to remove a guard: it goes back, the thrown stone comes off.'],
+  counting: ['Counting the end', 'Only stones closer than the rival’s best stone score.'],
+};
+
+/** The words beside the match score, from the state of play. */
+export function phaseName({ match, sweepState, isOpening, cardOpen, playerThrows }) {
+  if (match.phase === 'finished') return 'Match complete';
+  if (match.phase === 'endScored') return 'End complete';
+  if (sweepState === 'rival-sweeping') return 'Gold sweeping';
+  if (sweepState === 'rival-stone') return 'Gold stone';
+  if (sweepState === 'spent') return 'Sweepers spent';
+  if (sweepState !== 'idle') return 'Sweep the stone';
+  if (cardOpen && isOpening) return 'Last stone';
+  return playerThrows ? 'Aim & release' : 'Gold to throw';
+}
+
+export const openingCard = {
+  label: 'Last stone',
+  body: `<p class="eyebrow">Broomline / Last stone</p>
+    <h1>You trail 1:2</h1>
+    <p class="stakes red">Red has hammer · Final end</p>
+    <div class="option"><b>Draw +1</b><span class="cyan">Tie 2:2 → extra end</span></div>
+    <div class="option"><b>Take-out +2</b><span class="red">Win 3:2</span></div>
+    <p class="muted">Miss and Gold wins.</p>
+    <p>Mouse aim • pull left, release to throw • Q/E turn</p>
+    <p>Arrow keys fine-adjust • ENTER deliver • hold SPACE sweep</p>`,
+};
+
+const scoreLine = (score) => `<span class="score">${score.red} : ${score.yellow}</span>`;
+
+export function endCard(match) {
+  const { result, hammerNext } = match;
+  const level = match.score.red === match.score.yellow;
+  const title = result.team ? `${TEAM_NAMES[result.team]} scores ${result.points}` : 'No points';
+  const note = result.team
+    ? `${result.points === 1 ? 'The counting stone is' : `The ${result.points} counting stones are`} ringed in the house.`
+    : result.level ? 'The two closest stones measure level: a blank end.' : 'No stone is left in the house: a blank end.';
   return {
-    title: `${TEAM[result.team]} scores ${times(result.points)}`,
-    body: `<p>${match.score.red === match.score.yellow ? 'The match is level' : `Red ${match.score.red}, Yellow ${match.score.yellow}`}. ${rival} takes the hammer.</p>`,
+    label: title,
+    body: `<p class="eyebrow">${endLabel(match).replace(' / ', ' of ')} · ${result.team ? 'Complete' : 'Blank end'}</p>
+      <h1>${title}</h1>
+      <span class="score-label">${level ? 'Match level' : 'Red / Gold'}</span>
+      <div class="score-row">${scoreLine(match.score)}
+        <span class="hammer-line ${hammerNext}">${teamMark(hammerNext)}${TEAM_NAMES[hammerNext]} ${result.team ? 'takes' : 'keeps'} hammer</span></div>
+      <p>${note}</p>`,
   };
 }
 
-export function finalReport(match) {
+export function finalCard(match) {
+  const { winner } = match;
+  const title = winner === 'red' ? 'You win' : 'Gold wins';
   return {
-    title: match.winner === 'red' ? 'You win' : 'Yellow wins',
-    body: `<p>Red ${match.score.red}, Yellow ${match.score.yellow}.</p>${lineScoreTable(match)}`,
+    label: title,
+    body: `<p class="eyebrow">Match complete</p>
+      <h1 class="${winner}">${title}</h1>
+      <span class="score-label">Red / Gold</span>
+      <div class="score-row">${scoreLine(match.score)}</div>
+      <div class="table-frame">${lineScoreTable(match)}</div>`,
   };
 }

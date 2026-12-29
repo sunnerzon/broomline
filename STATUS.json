@@ -1,18 +1,17 @@
 {
-  "phase": "Playable first version, waiting for interface design",
+  "phase": "Interface built to the final mock-ups, ready for the author's review",
   "done": [
-    "Stone physics: friction, curl, sweeping, collisions, polished ice",
-    "Opening last stone: draw ties, take-out wins, miss loses, all from physics",
-    "Full matches: 4x4 and 8x8, extra ends, hammer, free guard zone",
-    "Rival skip: draw, guard or take-out by rehearsal and match situation",
-    "Live rink picture, sweepers, brush trail, whole-sheet strip and sound, all from code",
-    "Mouse and keyboard controls, functional placeholder interface",
-    "main.ts hand-in: two runs byte for byte the same"
+    "Interface to design/final: scoreboard, controls, cues, opening, end and match cards",
+    "Rink in blue, white and red rings; forecast line, active ring, clearer brush trail",
+    "Level closest stones blank the end; a level second stone does not count (1 mm tolerance)",
+    "A spent crew no longer sweeps in flickers; energy is restored after every stone",
+    "Rival throws draws and guards light, then sweeps them to weight",
+    "Browser play asserts draw 2:2 and extra end, take-out 3:2, miss Gold wins",
+    "Four new screenshots taken from real play"
   ],
-  "current": "Waiting for mock-ups of the interface; then restyle and retake the screenshots",
+  "current": "Waiting for the author's review",
   "blockers": [
-    "design/ has no mock-ups yet",
     "README badges keep {owner}, {repo} and {referral_code} until the author supplies them"
   ],
-  "tests": "Rules 6/6, whole matches 4/4; browser play of draw, take-out, miss, late sweep and a 4-end match: no errors"
+  "tests": "Rules 10/10, whole matches 4/4; browser: five opening scenarios and a 4-end match, no errors"
 }

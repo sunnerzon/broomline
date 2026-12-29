@@ -1,13 +1,26 @@
-import { distanceToTee, isInHouse, isProtectedGuard, otherTeam } from './sheet.js';
+import { TEAMS, distanceToTee, isInHouse, isProtectedGuard, otherTeam } from './sheet.js';
 
-/** Counts an end: the closest stone's team scores every stone nearer than the other side's best. */
+/** Two stones whose distances to the tee differ by no more than this measure as level. */
+export const MEASURE_TOLERANCE = 0.001; // metres
+
+/**
+ * Counts an end. The side with the closest stone scores each stone that measures clearly
+ * closer than the other side's best. If the two best stones are level the end is blank;
+ * a further stone level with the rival's best does not count.
+ */
 export function scoreEnd(stones) {
-  const inHouse = stones.filter((s) => s.inPlay && isInHouse(s)).sort((a, b) => distanceToTee(a) - distanceToTee(b));
-  if (inHouse.length === 0) return { team: null, points: 0, counting: [] };
-  const team = inHouse[0].team;
-  const firstRival = inHouse.findIndex((s) => s.team !== team);
-  const counting = firstRival < 0 ? inHouse : inHouse.slice(0, firstRival);
-  return { team, points: counting.length, counting: counting.map((s) => s.id) };
+  const inHouse = stones.filter((s) => s.inPlay && isInHouse(s));
+  const blank = { team: null, points: 0, counting: [], level: false };
+  if (inHouse.length === 0) return blank;
+  const best = (team) => Math.min(...inHouse.filter((s) => s.team === team).map(distanceToTee));
+  const [red, yellow] = TEAMS.map(best); // a side with no stone in the house measures Infinity
+  if (Math.abs(red - yellow) <= MEASURE_TOLERANCE) return { ...blank, level: true };
+  const team = red < yellow ? 'red' : 'yellow';
+  const rivalBest = Math.max(red, yellow);
+  const counting = inHouse
+    .filter((s) => s.team === team && rivalBest - distanceToTee(s) > MEASURE_TOLERANCE)
+    .sort((a, b) => distanceToTee(a) - distanceToTee(b));
+  return { team, points: counting.length, counting: counting.map((s) => s.id), level: false };
 }
 
 /** The side that scores gives up last stone; a blank end keeps it. */

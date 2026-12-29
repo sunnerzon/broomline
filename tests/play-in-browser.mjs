@@ -1,6 +1,7 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
-// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|match> [screenshot directory]
+// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|match> [screenshot directory]
 // PLAYWRIGHT names the playwright module to use when it is not installed beside the game.
+import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -67,17 +68,88 @@ async function playOpening(name) {
   await page.keyboard.up('Space');
   await page.waitForTimeout(900);
   await shoot('counted');
-  await until("document.getElementById('panel').open");
+  await until("document.getElementById('card').open");
   await shoot('report');
   const facts = await matchFacts();
+  await checkOpeningResult(name, facts);
   console.log(name, JSON.stringify({ result: facts.result, score: facts.score, winner: facts.winner }));
   return facts;
+}
+
+/** What each opening shot must lead to, on the scoreboard and on the card as well as in the match. */
+async function checkOpeningResult(name, facts) {
+  const title = await page.locator('#card h1').textContent();
+  const bigScore = await page.locator('#big-score').textContent();
+  assert.equal(bigScore, `${facts.score.red}:${facts.score.yellow}`);
+  if (name === 'takeout') {
+    assert.deepEqual([facts.score, facts.winner, title], [{ red: 3, yellow: 2 }, 'red', 'You win']);
+  } else if (name === 'miss') {
+    assert.deepEqual([facts.winner, title], ['yellow', 'Gold wins']);
+  } else {
+    assert.deepEqual([facts.score, facts.winner, title], [{ red: 2, yellow: 2 }, null, 'Red scores 1']);
+    assert.match(await page.locator('#card .hammer-line').textContent(), /Gold takes hammer/);
+  }
+}
+
+/** A tie must really lead on: the extra end starts with Gold holding the hammer. */
+async function checkExtraEnd() {
+  await page.getByRole('button', { name: 'Play the extra end' }).click();
+  await page.waitForTimeout(200);
+  const facts = await matchFacts();
+  assert.deepEqual([facts.end, facts.hammer, facts.score, facts.phase], [5, 'yellow', { red: 2, yellow: 2 }, 'ready']);
+  assert.equal(await page.locator('#end-label').textContent(), 'Extra end 1');
+  await shoot('extra-end');
+  console.log('extra end begins, Gold has the hammer');
+}
+
+/** Every state of the sweeping controls, reached by holding and letting go. */
+async function playSweepStates() {
+  const crew = () => read('({ working: broomline.session.match.crew.working, energy: broomline.session.match.crew.energy, hint: document.getElementById("sweep-hint").textContent, name: document.getElementById("energy-name").textContent })');
+  const button = await page.locator('#sweep-button').boundingBox();
+  const centre = [button.x + button.width / 2, button.y + button.height / 2];
+  assert.equal(await page.locator('#sweep-button').isDisabled(), true);
+  await throwStone({ weight: 0.2, broomY: -1.2, turn: 1 });
+  await until("broomline.session.sweepState === 'ready'");
+  await page.mouse.move(...centre);
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  assert.equal((await crew()).working, true, 'button held');
+  await page.mouse.up();
+  await page.waitForTimeout(120);
+  assert.equal((await crew()).working, false, 'button let go');
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(200);
+  assert.equal((await crew()).working, true, 'Space held');
+  await page.evaluate(() => dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(120);
+  assert.equal((await crew()).working, false, 'window left');
+  await page.keyboard.up('Space');
+  await page.keyboard.down('Space');
+  await until('broomline.session.match.crew.energy < 0.18');
+  await page.waitForTimeout(40);
+  assert.equal((await crew()).name, 'Low energy');
+  await shoot('low-energy');
+  await until('broomline.session.match.crew.spent');
+  await page.waitForTimeout(250);
+  const spent = await crew();
+  assert.deepEqual([spent.working, spent.energy, spent.hint], [false, 0, 'No energy']);
+  await shoot('spent');
+  await page.keyboard.up('Space');
+  await until("document.getElementById('card').open");
+  await page.keyboard.press('KeyM');
+  await page.waitForTimeout(60);
+  assert.equal(await page.locator('#sound-name').textContent(), 'Sound off');
+  await page.getByRole('button', { name: 'Try the last stone again' }).click();
+  await page.waitForTimeout(100);
+  const again = await matchFacts();
+  assert.deepEqual([again.score, again.end, again.phase], [{ red: 1, yellow: 2 }, 4, 'ready']);
+  console.log('sweep button, Space, blur, low, spent, sound and restart behave');
 }
 
 /** Plays Red with the rival's own planner for advice, but through the mouse and Space. */
 async function playMatch() {
   await playOpening('miss');
-  await page.getByRole('button', { name: 'Match: 4 ends' }).click();
+  await page.getByRole('button', { name: 'Quick match' }).click();
   await page.keyboard.down('KeyF');
   await page.evaluate(async () => {
     globalThis.advisor = await import('./src/play/skip-ai.js');
@@ -85,19 +157,28 @@ async function playMatch() {
     globalThis.advice = null;
   });
   let sweeping = false;
+  let seenGoldSweep = false;
   for (;;) {
-    const state = await read(`({ aim: broomline.session.canAim, phase: broomline.session.match.phase, panel: document.getElementById('panel').open,
+    const state = await read(`({ aim: broomline.session.canAim, phase: broomline.session.match.phase, state: broomline.session.sweepState,
+      stoneX: broomline.session.match.world.delivered?.x ?? -99, stones: broomline.session.match.world.stones.length, panel: document.getElementById('card').open,
       sweep: broomline.session.isSliding && broomline.session.slidingTeam === 'red' && advice !== null
         && advisor.rivalWantsSweep(broomline.session.match.world.ice, broomline.session.match.world.delivered, advice) })`);
     if (state.sweep !== sweeping) {
       sweeping = state.sweep;
       await page.keyboard[sweeping ? 'down' : 'up']('Space');
     }
+    if (!seenGoldSweep && state.state === 'rival-sweeping' && state.stoneX > -14 && state.stones > 2) {
+      seenGoldSweep = true;
+      await shoot('gold-sweeping');
+      assert.equal(await page.locator('#sweep-button').isDisabled(), true);
+      assert.equal(await page.locator('#sweep-hint').textContent(), 'Opponent turn');
+    }
     if (state.panel) {
       const facts = await matchFacts();
       const last = facts.line.at(-1);
       console.log(`end ${last.end} hammer ${last.hammer} -> ${last.team ?? 'blank'} ${last.points}, score ${facts.score.red}-${facts.score.yellow}`);
-      if (facts.phase === 'finished') { await shoot('match-final'); return; }
+      await shoot(`end-${last.end}`);
+      if (facts.phase === 'finished') return;
       await page.keyboard.press('Enter');
       const next = await matchFacts();
       const expected = last.team === null ? last.hammer : last.team === 'red' ? 'yellow' : 'red';
@@ -114,13 +195,17 @@ async function playMatch() {
 }
 
 try {
-  await page.goto(`${origin}/?seed=7`);
-  await until("document.getElementById('panel').open");
+  await page.goto(`${origin}/?seed=${process.env.SEED ?? 7}`);
+  await until("document.getElementById('card').open");
   await shoot('opening');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
   if (scenario === 'match') await playMatch();
-  else await playOpening(scenario);
+  else if (scenario === 'states') await playSweepStates();
+  else {
+    await playOpening(scenario);
+    if (scenario === 'draw' || scenario === 'sweep-late') await checkExtraEnd();
+  }
 } catch (error) {
   problems.push(String(error));
   await shoot('failure');

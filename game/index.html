@@ -9,17 +9,46 @@
 </head>
 <body>
 <canvas id="rink" aria-label="Curling sheet seen from above"></canvas>
-<header id="scoreboard" aria-live="polite"></header>
+
+<header id="top-bar">
+  <div id="wordmark">
+    <svg viewBox="0 0 34 34" aria-hidden="true">
+      <path d="M29 8A15 15 0 1 0 29 26" fill="none" stroke="#f4fcff" stroke-width="3"/>
+      <path d="M24.5 11.5A9.5 9.5 0 1 0 24.5 22.5" fill="none" stroke="#79e9f8" stroke-width="3"/>
+      <circle cx="17" cy="17" r="3" fill="#f24f43"/>
+    </svg>
+    <strong>BROOMLINE</strong>
+    <span>Every sweep changes the shot</span>
+  </div>
+  <div id="line-score"></div>
+  <div id="match-status" role="status"><span id="end-label"></span><strong id="phase-label"></strong><b id="big-score"></b></div>
+</header>
+
+<aside id="cue"><strong id="cue-title"></strong><span id="cue-text"></span></aside>
+<aside id="decision" hidden>
+  <strong>Last stone decision</strong>
+  <p><b>Draw +1</b><span>Extra end</span></p>
+  <p><b>Take-out +2</b><span>Win the match</span></p>
+</aside>
+
+<div id="sheet-strip"><strong>Sheet</strong><span>Camera</span><em id="strip-status"></em></div>
+
 <section id="shot-controls" aria-label="Shot controls">
-  <button id="turn-button" type="button"></button>
-  <div id="weight-readout"><span id="weight-name"></span><progress id="weight-bar" max="1"></progress></div>
-  <button id="deliver-button" type="button">Deliver</button>
-  <button id="sweep-button" type="button">SWEEP</button>
-  <div id="sweep-readout"><span id="sweep-state"></span><progress id="sweep-energy" max="1"></progress></div>
-  <button id="sound-button" type="button">Sound on</button>
+  <button id="turn-button" type="button"><b>Turn <svg id="turn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 6A7 7 0 1 0 17 11M16.5 2v5h-5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg> <span id="turn-name"></span></b><small id="turn-hint"></small></button>
+  <div id="weight-block" class="gauge">
+    <span>Weight <b id="weight-name"></b></span><output id="weight-value"></output>
+    <div class="bar" id="weight-bar"><i></i></div>
+  </div>
+  <button id="deliver-button" type="button"><b>Deliver</b><small id="deliver-hint"></small></button>
+  <button id="sweep-button" type="button"><b>Sweep</b><small id="sweep-hint"></small></button>
+  <div id="energy-block" class="gauge">
+    <span id="energy-name"></span><output id="energy-value"></output>
+    <div class="bar" id="energy-bar"><i></i></div>
+  </div>
+  <button id="sound-button" type="button"><b id="sound-name"></b><small>M</small></button>
 </section>
-<p id="call-line" role="status"></p>
-<dialog id="panel"></dialog>
+
+<dialog id="card"></dialog>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

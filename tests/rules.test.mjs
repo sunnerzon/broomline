@@ -1,7 +1,7 @@
 // Rules, sweeping and the opening problem, checked on the real physics. node --test tests/rules.test.mjs
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { nextHammer, scoreEnd } from '../game/src/core/curling-rules.js';
+import { MEASURE_TOLERANCE, nextHammer, scoreEnd } from '../game/src/core/curling-rules.js';
 import { angleToBroom, speedToStopAt, weightToSpeed } from '../game/src/core/shot-solver.js';
 import { StoneWorld, createStone } from '../game/src/core/stone-physics.js';
 import { Match } from '../game/src/play/match.js';
@@ -17,9 +17,49 @@ function play(match, { weight, speed = weightToSpeed(weight), broomY, turn, swee
 }
 
 test('only stones closer than the best rival stone count, and a biter counts', () => {
-  assert.deepEqual(scoreEnd([stone('a', 'red', 0.2, 0), stone('b', 'red', 1.2, 0), stone('c', 'yellow', 0, 0.9)]), { team: 'red', points: 1, counting: ['a'] });
+  assert.deepEqual(scoreEnd([stone('a', 'red', 0.2, 0), stone('b', 'red', 1.2, 0), stone('c', 'yellow', 0, 0.9)]), { team: 'red', points: 1, counting: ['a'], level: false });
   assert.equal(scoreEnd([stone('a', 'yellow', 0, 1.95)]).points, 1);
   assert.equal(scoreEnd([stone('a', 'yellow', 0, 1.99)]).team, null);
+});
+
+test('level closest stones of both sides blank the end, whatever the array order', () => {
+  const stones = [stone('a', 'red', 0.5, 0), stone('b', 'yellow', 0, 0.5), stone('c', 'red', 0.9, 0)];
+  for (const order of [stones, [...stones].reverse()]) {
+    assert.deepEqual(scoreEnd(order), { team: null, points: 0, counting: [], level: true });
+  }
+  assert.equal(scoreEnd([stone('a', 'red', 0.5 + MEASURE_TOLERANCE / 2, 0), stone('b', 'yellow', 0, 0.5)]).team, null);
+  assert.equal(scoreEnd([stone('a', 'red', 0.5 + MEASURE_TOLERANCE * 3, 0), stone('b', 'yellow', 0, 0.5)]).team, 'yellow');
+});
+
+test('a second stone level with the best rival stone does not count', () => {
+  const stones = [stone('a', 'red', 0.2, 0), stone('b', 'red', 0.8, 0), stone('c', 'yellow', 0, 0.8)];
+  for (const order of [stones, [...stones].reverse()]) {
+    assert.deepEqual([scoreEnd(order).team, scoreEnd(order).counting], ['red', ['a']]);
+  }
+});
+
+test('an end blanked by level stones keeps the hammer where it was', () => {
+  const match = new Match({ hammer: 'red' });
+  match.world.stones = [stone('a', 'red', 0.5, 0), stone('b', 'yellow', 0, 0.5)];
+  match.delivered = match.stonesInEnd;
+  match.closeEnd();
+  assert.deepEqual([match.phase, match.score, match.hammerNext], ['endScored', { red: 0, yellow: 0 }, 'red']);
+  match.nextEnd();
+  assert.deepEqual([match.end, match.hammer, match.throwing], [2, 'red', 'yellow']);
+});
+
+test('a spent crew stops for the rest of the stone', () => {
+  const match = new Match();
+  match.deliver({ speed: speedToStopAt(0), aimAngle: 0, turn: 1 });
+  let sweptAfterSpent = 0;
+  let wasSpent = false;
+  while (!match.step(true)) {
+    wasSpent ||= match.crew.spent;
+    if (match.crew.spent && match.crew.working) sweptAfterSpent++;
+  }
+  assert.ok(wasSpent);
+  assert.deepEqual([match.crew.spent, match.crew.energy], [false, 1]); // rested for the next stone
+  assert.ok(sweptAfterSpent <= 1); // the step that used the last of it
 });
 
 test('scoring gives the hammer away, a blank keeps it', () => {
