@@ -1,5 +1,5 @@
 {
-  "phase": "Interface built to the final mock-ups, ready for the author's review",
+  "phase": "Game, look and screenshots locked",
   "done": [
     "Interface to design/final: scoreboard, controls, cues, opening, end and match cards",
     "Rink in blue, white and red rings; forecast line, active ring, clearer brush trail",
@@ -8,11 +8,10 @@
     "Rival throws draws and guards light, then sweeps them to weight",
     "Browser play asserts draw 2:2 and extra end, take-out 3:2, miss Gold wins",
     "Four screenshots from real play; the second now shows the draw's end card and the extra-end action",
-    "design/README.md describes only the files present and how the game implements them"
+    "design/README.md describes only the files present and how the game implements them",
+    "README badges and footer link filled in"
   ],
-  "current": "Waiting for the author's review",
-  "blockers": [
-    "README badges keep {owner}, {repo} and {referral_code} until the author supplies them"
-  ],
+  "current": "Nothing in progress",
+  "blockers": [],
   "tests": "Rules 10/10, whole matches 4/4; browser: five opening scenarios and a 4-end match, no errors"
 }
