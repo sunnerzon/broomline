@@ -1,12 +1,15 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
 // Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|match> [screenshot directory]
-// PLAYWRIGHT names the playwright module to use when it is not installed beside the game.
+// Playwright is a test-only dependency: ordinary Node module resolution finds the trusted, already
+// installed official package by its fixed name, and no environment value of this script picks a program
+// to load. It is never part of the running game or of what main.ts hands in.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 
-const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
+const { chromium } = createRequire(import.meta.url)('playwright');
 const gameRoot = join(import.meta.dirname, '..', 'game');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const OPENING_SHOTS = {
