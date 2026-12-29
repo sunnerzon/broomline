@@ -1,0 +1,127 @@
+import { otherTeam } from '../core/sheet.js';
+import { StoneWorld, createStone } from '../core/stone-physics.js';
+import { guardZoneViolated, nextHammer, protectedGuards, scoreEnd } from '../core/curling-rules.js';
+import { createLastStoneLayout, LAST_STONE_SCORE } from './last-stone.js';
+import { SweepCrew } from './sweep-crew.js';
+
+export const FORMATS = {
+  quick: { ends: 4, stonesPerTeam: 4, guardZoneStones: 3 },
+  club: { ends: 8, stonesPerTeam: 8, guardZoneStones: 5 },
+};
+
+/** One curling match: whose stone it is, what the end is worth and who holds the hammer. */
+export class Match {
+  constructor({ format = 'quick', hammer = 'red' } = {}) {
+    Object.assign(this, FORMATS[format]);
+    this.format = format;
+    this.score = { red: 0, yellow: 0 };
+    this.lineScore = [];
+    this.end = 1;
+    this.world = new StoneWorld();
+    this.crew = new SweepCrew();
+    this.startEnd(hammer);
+  }
+
+  /** The opening problem: last end, last stone, red down by one with the hammer. */
+  static lastStone() {
+    const match = new Match({ format: 'quick', hammer: 'red' });
+    match.end = match.ends;
+    match.score = { ...LAST_STONE_SCORE };
+    match.lineScore = [
+      { end: 1, hammer: 'red', team: 'red', points: 1 },
+      { end: 2, hammer: 'yellow', team: 'yellow', points: 2 },
+      { end: 3, hammer: 'red', team: null, points: 0 },
+    ];
+    match.world.stones = createLastStoneLayout();
+    match.delivered = match.stonesPerTeam * 2 - 1;
+    return match;
+  }
+
+  startEnd(hammer) {
+    this.hammer = hammer;
+    this.delivered = 0;
+    this.result = null;
+    this.phase = 'ready';
+    this.world.stones = [];
+    this.world.delivered = null;
+    this.world.ice.dress();
+  }
+
+  /** The side without the hammer leads; sides alternate, so the hammer throws last. */
+  get throwing() {
+    return this.delivered % 2 === 0 ? otherTeam(this.hammer) : this.hammer;
+  }
+
+  get stonesInEnd() {
+    return this.stonesPerTeam * 2;
+  }
+
+  get isExtraEnd() {
+    return this.end > this.ends;
+  }
+
+  get guardZoneOpen() {
+    return this.delivered < this.guardZoneStones;
+  }
+
+  /** Stones still in the rack; a running stone has left it. */
+  stonesLeft(team) {
+    const running = this.phase === 'sliding' ? 1 : 0;
+    const left = this.stonesInEnd - this.delivered - running;
+    const throwsNext = running ? otherTeam(this.throwing) : this.throwing;
+    return team === throwsNext ? Math.ceil(left / 2) : Math.floor(left / 2);
+  }
+
+  deliver(shot) {
+    if (this.phase !== 'ready') throw new Error(`cannot deliver while ${this.phase}`);
+    const team = this.throwing;
+    this.before = this.world.stones.filter((s) => s.inPlay).map((s) => ({ ...s }));
+    this.protected = this.guardZoneOpen ? protectedGuards(this.world.stones, team) : [];
+    const stone = createStone(`${team}-e${this.end}-${this.delivered + 1}`, team, 0, 0);
+    this.world.deliver(stone, shot);
+    this.crew.rest();
+    this.phase = 'sliding';
+    return stone;
+  }
+
+  /** Advances one physics step. Returns what happened once every stone is at rest, else null. */
+  step(sweepRequested) {
+    if (this.phase !== 'sliding') return null;
+    this.world.step(this.crew.work(sweepRequested, this.world.delivered));
+    return this.world.isMoving ? null : this.finishDelivery();
+  }
+
+  finishDelivery() {
+    this.crew.working = false;
+    const violated = guardZoneViolated(this.protected, this.world.stones);
+    if (violated) this.world.stones = this.before; // the thrown stone comes off, the rest go back
+    this.world.stones = this.world.stones.filter((s) => s.inPlay);
+    for (const stone of this.world.stones) stone.touched = false;
+    this.world.delivered = null;
+    this.world.ice.settle();
+    this.delivered++;
+    this.phase = 'ready';
+    if (this.delivered === this.stonesInEnd) this.closeEnd();
+    return { violated, result: this.result };
+  }
+
+  closeEnd() {
+    this.result = scoreEnd(this.world.stones);
+    if (this.result.team) this.score[this.result.team] += this.result.points;
+    this.lineScore.push({ end: this.end, hammer: this.hammer, team: this.result.team, points: this.result.points });
+    const decided = this.end >= this.ends && this.score.red !== this.score.yellow;
+    this.phase = decided ? 'finished' : 'endScored';
+  }
+
+  get winner() {
+    if (this.phase !== 'finished') return null;
+    return this.score.red > this.score.yellow ? 'red' : 'yellow';
+  }
+
+  nextEnd() {
+    if (this.phase !== 'endScored') throw new Error(`no next end while ${this.phase}`);
+    const hammer = nextHammer(this.hammer, this.result);
+    this.end++;
+    this.startEnd(hammer);
+  }
+}

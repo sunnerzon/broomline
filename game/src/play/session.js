@@ -1,0 +1,132 @@
+import { RELEASE_LINE } from '../core/sheet.js';
+import { STEP } from '../core/stone-physics.js';
+import { projectStop } from '../core/shot-solver.js';
+import { createRandom } from '../core/random.js';
+import { Delivery, withHandError } from './delivery.js';
+import { Match } from './match.js';
+import { SKILL, planShot, rivalWantsSweep } from './skip-ai.js';
+
+export const PLAYER = 'red';
+const SLIDE_RATE = 2.4;       // sheet seconds per real second, so a 25 s draw takes about 11
+const HURRY_RATE = 4;
+const THINKING_BUDGET_MS = 6;
+const SHORTEST_THINK = 0.8;
+const PROJECTION_EVERY = 0.08;
+
+/**
+ * Runs the opening problem and the match that follows: whose turn it is, the rival's
+ * thinking, the running stone and sweeping. It draws nothing; `events` tells the page.
+ */
+export class Session {
+  constructor(events, seed) {
+    this.events = events;
+    this.random = createRandom(seed);
+    this.delivery = new Delivery();
+    this.sweepRequested = false;
+    this.startLastStone();
+  }
+
+  startLastStone() {
+    this.isOpening = true;
+    this.begin(Match.lastStone());
+  }
+
+  startMatch(format) {
+    this.isOpening = false;
+    this.begin(new Match({ format, hammer: this.random.next() < 0.5 ? 'red' : 'yellow' }));
+  }
+
+  begin(match) {
+    this.match = match;
+    this.beginTurn();
+  }
+
+  continueToNextEnd() {
+    this.isOpening = false;
+    this.match.nextEnd();
+    this.events.iceDressed();
+    this.beginTurn();
+  }
+
+  beginTurn() {
+    this.delivery.reset();
+    this.projected = null;
+    this.plan = null;
+    this.clock = 0;
+    this.thinking = this.match.throwing === PLAYER ? null : planShot(this.match, this.random);
+    this.events.turnBegan(this.match.throwing);
+  }
+
+  get canAim() {
+    return this.match.phase === 'ready' && this.match.throwing === PLAYER;
+  }
+
+  get isSliding() {
+    return this.match.phase === 'sliding';
+  }
+
+  deliver() {
+    if (!this.canAim) return;
+    // The opening stone goes exactly where it is sent; in the match the hand is only human.
+    const shot = this.isOpening ? this.delivery.shot : withHandError(this.delivery.shot, this.random, SKILL.player);
+    this.release(shot);
+  }
+
+  release(shot) {
+    this.slidingTeam = this.match.throwing;
+    this.match.deliver(shot);
+    this.owedTime = 0;
+    this.projectionClock = 0;
+    this.rivalSweeps = false;
+    this.events.stoneReleased(this.slidingTeam);
+  }
+
+  update(dt, hurry) {
+    this.clock += dt;
+    if (this.isSliding) this.slide(dt * SLIDE_RATE * (hurry ? HURRY_RATE : 1));
+    else if (this.thinking && this.match.phase === 'ready') this.think();
+  }
+
+  think() {
+    const until = performance.now() + THINKING_BUDGET_MS;
+    while (!this.plan && performance.now() < until) {
+      const { done, value } = this.thinking.next();
+      if (done) this.plan = value;
+    }
+    if (this.plan && this.clock >= SHORTEST_THINK) {
+      this.events.rivalCalled(this.plan);
+      this.thinking = null;
+      this.release(withHandError(this.plan.shot, this.random, SKILL.rival));
+    }
+  }
+
+  slide(sheetSeconds) {
+    this.owedTime += sheetSeconds;
+    while (this.owedTime >= STEP && this.isSliding) {
+      this.owedTime -= STEP;
+      this.projectionClock -= STEP;
+      if (this.projectionClock <= 0) this.readStone();
+      const sweeping = this.slidingTeam === PLAYER ? this.sweepRequested : this.rivalSweeps;
+      const outcome = this.match.step(sweeping);
+      for (const contact of this.match.world.contacts) this.events.stonesTouched(contact);
+      if (outcome) this.finish(outcome);
+    }
+  }
+
+  /** The skip's eye: where the stone will stop from here, and whether the rival should sweep. */
+  readStone() {
+    this.projectionClock = PROJECTION_EVERY * SLIDE_RATE;
+    const { world } = this.match;
+    const stone = world.delivered;
+    const readable = stone?.moving && !stone.touched && stone.x > RELEASE_LINE;
+    this.projected = readable ? { ...projectStop(world.ice, stone), team: stone.team } : null;
+    this.rivalSweeps = Boolean(readable && this.slidingTeam !== PLAYER && rivalWantsSweep(world.ice, stone, this.plan));
+  }
+
+  finish({ violated, result }) {
+    this.projected = null;
+    if (violated) this.events.guardRestored(this.slidingTeam);
+    if (result) this.events.endScored(result);
+    else this.beginTurn();
+  }
+}

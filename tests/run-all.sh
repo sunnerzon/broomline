@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs every check that needs no browser, independent parts at the same time.
+cd "$(dirname "$0")/.." || exit 1
+logs=$(mktemp -d)
+pids=""
+run() { name=$1; shift; "$@" > "$logs/$name.txt" 2>&1 & pids="$pids $!"; }
+run rules node --no-warnings --test tests/rules.test.mjs
+run club node --no-warnings --test --test-name-pattern="club" tests/full-match.test.mjs
+run quick-a node --no-warnings --test --test-name-pattern="seed 2[12]" tests/full-match.test.mjs
+run quick-b node --no-warnings --test --test-name-pattern="seed 23" tests/full-match.test.mjs
+failed=0
+for pid in $pids; do wait "$pid" || failed=1; done
+grep -hE "^(not ok|ok|# (unswept|take-out|club|quick))|Error" "$logs"/*.txt
+rm -r "$logs"
+exit $failed

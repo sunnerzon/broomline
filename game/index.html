@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BROOMLINE — Every sweep changes the shot</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="rink" aria-label="Curling sheet seen from above"></canvas>
+<header id="scoreboard" aria-live="polite"></header>
+<section id="shot-controls" aria-label="Shot controls">
+  <button id="turn-button" type="button"></button>
+  <div id="weight-readout"><span id="weight-name"></span><progress id="weight-bar" max="1"></progress></div>
+  <button id="deliver-button" type="button">Deliver</button>
+  <button id="sweep-button" type="button">SWEEP</button>
+  <div id="sweep-readout"><span id="sweep-state"></span><progress id="sweep-energy" max="1"></progress></div>
+  <button id="sound-button" type="button">Sound on</button>
+</section>
+<p id="call-line" role="status"></p>
+<dialog id="panel"></dialog>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

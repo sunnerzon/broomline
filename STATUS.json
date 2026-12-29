@@ -1,0 +1,18 @@
+{
+  "phase": "Playable first version, waiting for interface design",
+  "done": [
+    "Stone physics: friction, curl, sweeping, collisions, polished ice",
+    "Opening last stone: draw ties, take-out wins, miss loses, all from physics",
+    "Full matches: 4x4 and 8x8, extra ends, hammer, free guard zone",
+    "Rival skip: draw, guard or take-out by rehearsal and match situation",
+    "Live rink picture, sweepers, brush trail, whole-sheet strip and sound, all from code",
+    "Mouse and keyboard controls, functional placeholder interface",
+    "main.ts hand-in: two runs byte for byte the same"
+  ],
+  "current": "Waiting for mock-ups of the interface; then restyle and retake the screenshots",
+  "blockers": [
+    "design/ has no mock-ups yet",
+    "README badges keep {owner}, {repo} and {referral_code} until the author supplies them"
+  ],
+  "tests": "Rules 6/6, whole matches 4/4; browser play of draw, take-out, miss, late sweep and a 4-end match: no errors"
+}
