@@ -1,5 +1,7 @@
 # BROOMLINE — final game interface and art direction
 
+> The game now follows `curling-r2-1230/` for layout, colours and camera. Where it differs from the plates described below, the newer plates win; the rules of play below still hold.
+
 **Every sweep changes the shot.** Last stone: Red trails 1–2 and holds the hammer. A controlled draw around the guard can score one to tie and play an extra end; a harder take-out can keep two red stones closest to the centre and win 3–2. A miss can lose. Outcomes come from the simulated stone positions after they settle.
 
 The `final/` images define the current visual layout and interaction states. They are **design references**, not actual rendered game screens or evidence of implemented mechanics. The game must render its camera, rocks, brush behavior, projections, score, input states and result from live game data. Display only the relevant state; comparison plates show alternatives side by side solely to describe styles.
@@ -36,13 +38,15 @@ The `final/` images define the current visual layout and interaction states. The
 
 ## How the game implements it
 
-The seven images in `final/` are the only files here besides this one, and the game loads none of them. Everything on screen is drawn by the code under `game/`:
+The images here are generated concept pictures, and the game loads none of them. Everything on screen is drawn by the code under `game/`:
 
 | Part | Code |
 |---|---|
 | Ice, rings, lines and boards | `game/src/view/ice-surface.js`, colours in `palette.js` |
 | Stones and team marks | `game/src/view/stone-art.js` |
-| Sweepers and broom target | `game/src/view/sweepers.js` |
+| Sweepers and broom target | `game/src/view/sweepers.js`, the figures in `athlete.js` |
+| Camera and its shots | `game/src/view/camera.js`, `shot-director.js` |
+| Result plate | `game/src/ui/result-banner.js` |
 | Brush trail | `game/src/view/brush-trail.js` |
 | Aim guide, forecast, active and counting rings | `game/src/view/shot-guides.js` |
 | Header, footer controls and ice cues | `game/src/ui/scoreboard.js`, `shot-controls.js`, `ice-cue.js` |

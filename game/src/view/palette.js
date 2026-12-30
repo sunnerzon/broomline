@@ -1,23 +1,22 @@
 /** Colours shared by everything painted on the rink. */
 export const RINK = {
-  ice: '#c6deeb',
-  navy: '#12304a',
-  ringBlue: '#1a68a2',
-  ringWhite: '#eaf4f7',
-  ringRed: '#c44239',
-  button: '#f9ffff',
-  hogRed: '#cf5548',
-  aim: '#a3142b', // guides and forecasts: warm and dark, never to be taken for a blue lane
-  sweepCyan: '#79e9f8',
-  board: '#0b1d2e',
-  boardEdge: '#264a63',
-  boardText: '#58758a',
-  stripPanel: '#10263b',
+  ice: '#cad9e8',
+  navy: '#1c2f45',
+  ringBlue: '#1b4fa2',
+  ringWhite: '#e9f0f6',
+  ringRed: '#b92836',
+  button: '#f8fafc',
+  hogRed: '#c03442',
+  aim: '#c4122c', // guides and forecasts
+  sweepGlow: '#e4fbff',
+  board: '#161f29',
+  boardEdge: '#4a5968',
+  stripPanel: '#1b2530',
 };
 
 export const TEAM_COLOURS = {
-  red: { main: '#d81f30', light: '#ff6a64', dark: '#7f0f1f', mark: '#ffffff' },
-  yellow: { main: '#ffc81a', light: '#fff0a0', dark: '#a86a00', mark: '#1c2430' },
+  red: { main: '#d52a36', light: '#ff7a78', dark: '#7d0f1b', mark: '#ffffff' },
+  yellow: { main: '#f2bc32', light: '#ffe99a', dark: '#8a5a06', mark: '#1b2530' },
 };
 
 /** An offscreen canvas with whole-pixel dimensions. */

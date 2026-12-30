@@ -1,4 +1,5 @@
 import { CELL_LENGTH, CELL_WIDTH, COLUMNS, ROWS } from '../core/burnished-ice.js';
+import { createRandom } from '../core/random.js';
 import { RELEASE_LINE, SIDE_LINE } from '../core/sheet.js';
 import { makeCanvas } from './palette.js';
 
@@ -19,7 +20,8 @@ export class PolishLayer {
     this.ice = null;
     this.version = -1;
     this.lane = null;
-    this.views = new Map(); // one enlarged picture for each camera
+    this.views = new Map(); // one enlarged picture for each camera and each scale it rests at
+    this.streaks = makeStreaks();
   }
 
   read(ice) {
@@ -74,13 +76,13 @@ export class PolishLayer {
         const p = soft[column * ROWS + row];
         const above = row > 0 ? soft[column * ROWS + row - 1] : 0;
         const below = row < ROWS - 1 ? soft[column * ROWS + row + 1] : 0;
-        // Blue where the pebble is polished, deeper at the rims, and only as strong as the polish is.
+        // Polished pebble shines pale and wet, with cooler rims, and only as strong as the polish is.
         const rim = p > 0 ? Math.min(1, (p - Math.min(above, below, p)) / p) : 0;
         const i = (row * COLUMNS + column) * 4;
-        data[i] = 96 - rim * 74;
-        data[i + 1] = 206 - rim * 88;
-        data[i + 2] = 246 - rim * 40;
-        data[i + 3] = p * (150 + rim * 62);
+        data[i] = 226 - rim * 142;
+        data[i + 1] = 250 - rim * 82;
+        data[i + 2] = 255 - rim * 27;
+        data[i + 3] = p * (196 + rim * 14);
       }
     }
     this.ctx.putImageData(this.image, 0, 0, from, 0, to - from + 1, ROWS);
@@ -102,7 +104,7 @@ export class PolishLayer {
   }
 
   /** Redraws the enlarged picture for a block of cells, in just the tiles it falls in. */
-  enlarge({ tiles, across, along }, { from, to, top, bottom }) {
+  enlarge({ tiles, across, along, sheen }, { from, to, top, bottom }) {
     const x0 = Math.floor((from - 1) * along);
     const x1 = Math.ceil((to + 2) * along);
     // One row more each way: a cell's rim depends on its neighbours.
@@ -124,13 +126,21 @@ export class PolishLayer {
       ctx.clip();
       ctx.clearRect(start, y0, width, height);
       ctx.drawImage(this.canvas, first, firstRow, count, rows, first * along, firstRow * across, count * along, rows * across);
+      if (sheen) {
+        // Fine lines along the run, drawn only onto polish that is already there.
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = ctx.createPattern(this.streaks, 'repeat');
+        ctx.fillRect(start, y0, width, height);
+      }
       ctx.restore();
     }
   }
 
   viewFor(name, pixelsPerMetre) {
-    let view = this.views.get(name);
-    if (view?.pixelsPerMetre !== pixelsPerMetre) {
+    const key = `${name} ${pixelsPerMetre}`;
+    let view = this.views.get(key);
+    if (!view) {
+      if (this.views.size > 6) this.views.clear(); // left over from other window sizes
       const along = CELL_LENGTH * pixelsPerMetre;
       const across = CELL_WIDTH * pixelsPerMetre;
       const tiles = [];
@@ -141,8 +151,8 @@ export class PolishLayer {
         ctx.imageSmoothingQuality = 'high';
         tiles.push({ canvas, ctx, left });
       }
-      view = { tiles, along, across, pixelsPerMetre };
-      this.views.set(name, view);
+      view = { tiles, along, across, sheen: name === 'main' };
+      this.views.set(key, view);
       this.enlarge(view, { from: 0, to: COLUMNS - 1, top: 0, bottom: ROWS - 1 });
     }
     return view;
@@ -150,22 +160,36 @@ export class PolishLayer {
 
   draw(ctx, camera, name, dpr) {
     if (!this.lane) return;
-    const { tiles, along, across } = this.viewFor(name, camera.scale * dpr);
+    const { tiles, along, across } = this.viewFor(name, camera.paintScale * dpr);
     const { viewport } = camera;
+    // Tile pixels to page pixels: exactly one device pixel each unless the camera is zooming.
+    const unit = camera.scale / camera.paintScale / dpr;
     const origin = camera.toScreen(RELEASE_LINE, -SIDE_LINE);
-    // Whole device pixels on both sides, so the copy needs no resampling.
-    const originX = Math.round(origin.x * dpr);
-    const originY = Math.round(origin.y * dpr);
-    const from = Math.max(this.lane.left * along, viewport.x * dpr - originX);
-    const to = Math.min(this.lane.right * along, (viewport.x + viewport.width) * dpr - originX);
+    const originX = Math.round(origin.x * dpr) / dpr;
+    const originY = Math.round(origin.y * dpr) / dpr;
+    const from = Math.max(this.lane.left * along, (viewport.x - originX) / unit);
+    const to = Math.min(this.lane.right * along, (viewport.x + viewport.width - originX) / unit);
     const top = Math.floor(this.lane.top * across);
     for (const { canvas, left } of tiles) {
       if (left >= to || left + canvas.width <= from) continue;
       const height = Math.min(canvas.height, Math.ceil(this.lane.bottom * across)) - top;
-      ctx.drawImage(
-        canvas, 0, top, canvas.width, height,
-        (originX + left) / dpr, (originY + top) / dpr, canvas.width / dpr, height / dpr,
-      );
+      ctx.drawImage(canvas, 0, top, canvas.width, height, originX + left * unit, originY + top * unit, canvas.width * unit, height * unit);
     }
   }
+}
+
+/** Long hair-thin lines, white and blue, that wrap both ways. */
+function makeStreaks() {
+  const canvas = makeCanvas(512, 128);
+  const ctx = canvas.getContext('2d');
+  const random = createRandom(771);
+  for (let i = 0; i < 150; i++) {
+    const x = random.next() * 512;
+    const y = Math.floor(random.next() * 128);
+    const length = 60 + random.next() * 300;
+    const alpha = 0.12 + random.next() * 0.4;
+    ctx.fillStyle = random.next() < 0.62 ? `rgba(255,255,255,${alpha})` : `rgba(64,132,178,${alpha * 0.7})`;
+    for (const wrap of [0, -512]) ctx.fillRect(x + wrap, y, length, 1);
+  }
+  return canvas;
 }

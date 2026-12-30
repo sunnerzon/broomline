@@ -20,27 +20,27 @@ export class IceSurface {
     this.pebble = makePebble();
     this.scuffs = makeScuffs();
     this.lamps = makeLampReflections();
-    this.tiles = [];
-    this.tileScale = 0;
+    this.levels = new Map(); // tiles for each scale the camera rests at
     this.overview = null;
     this.overviewKey = '';
   }
 
   draw(ctx, camera, dpr) {
-    const pixelsPerMetre = camera.scale * dpr;
-    if (this.tileScale !== pixelsPerMetre) {
-      this.tileScale = pixelsPerMetre;
-      this.tiles = new Array(TILE_COUNT).fill(null);
-    }
+    const wanted = camera.restingScales.map((scale) => scale * dpr);
+    for (const scale of this.levels.keys()) if (!wanted.includes(scale)) this.levels.delete(scale);
+    for (const scale of wanted) if (!this.levels.has(scale)) this.levels.set(scale, new Array(TILE_COUNT).fill(null));
+
+    const painted = camera.paintScale * dpr;
+    const zooming = camera.scale / camera.paintScale;
     const { x: viewX, width } = camera.viewport;
     const top = camera.originY - TILE_HALF_WIDTH * camera.scale;
     for (let i = 0; i < TILE_COUNT; i++) {
       const left = camera.originX + (SHEET_START + i * TILE_METRES) * camera.scale;
       if (left > viewX + width || left + TILE_METRES * camera.scale < viewX) continue;
-      const tile = this.tile(i);
+      const tile = this.tile(painted, i);
       const x = Math.round(left * dpr) / dpr;
       const y = Math.round(top * dpr) / dpr;
-      ctx.drawImage(tile, x, y, tile.width / dpr, tile.height / dpr);
+      ctx.drawImage(tile, x, y, (tile.width / dpr) * zooming, (tile.height / dpr) * zooming);
     }
     this.prepareOneTile();
   }
@@ -51,7 +51,7 @@ export class IceSurface {
     const period = LIGHT_PERIOD * camera.scale;
     const slide = (camera.originX - x) * LIGHT_PARALLAX;
     ctx.save();
-    ctx.globalAlpha *= 0.28; // a sheen, never a glare over the rings
+    ctx.globalAlpha *= 0.34; // a sheen, never a glare over the rings
     let left = x + (slide % period) - period;
     const top = camera.originY - SIDE_LINE * camera.scale;
     for (; left < x + width; left += period) {
@@ -72,19 +72,24 @@ export class IceSurface {
     ctx.drawImage(this.overview, at.x, at.y, width / dpr, height / dpr);
   }
 
-  tile(index) {
-    if (!this.tiles[index]) {
+  tile(scale, index) {
+    const tiles = this.levels.get(scale);
+    if (!tiles[index]) {
       const from = SHEET_START + index * TILE_METRES;
-      // One spare pixel at the right closes the seam that rounding would open.
-      this.tiles[index] = this.paint(from, from + TILE_METRES + 1 / this.tileScale, this.tileScale, true);
+      // Spare pixels at the right close the seam that rounding would open.
+      tiles[index] = this.paint(from, from + TILE_METRES + 2 / scale, scale, true);
     }
-    return this.tiles[index];
+    return tiles[index];
   }
 
-  /** Paints ahead of the camera, one tile a frame, so a running stone never waits for ice. */
+  /** Paints ahead of the camera, one tile a frame: the whole sheet from afar, the house from near. */
   prepareOneTile() {
-    for (let i = TILE_COUNT - 1; i >= 0; i--) {
-      if (!this.tiles[i]) { this.tile(i); return; }
+    let last = 0;
+    for (const [scale, tiles] of this.levels) {
+      for (let i = TILE_COUNT - 1; i >= last; i--) {
+        if (!tiles[i]) { this.tile(scale, i); return; }
+      }
+      last = TILE_COUNT - 3;
     }
   }
 
@@ -103,9 +108,10 @@ export class IceSurface {
       this.paintPebble(ctx, canvas, from * pixelsPerMetre);
       paintScuffs(ctx, this.scuffs);
     }
+    if (detailed) paintGlints(ctx, from, to);
     if (detailed) paintHallLight(ctx, from, to);
     paintHack(ctx);
-    paintBoards(ctx, hairline, detailed);
+    paintBoards(ctx, hairline);
     return canvas;
   }
 
@@ -120,11 +126,11 @@ export class IceSurface {
 
 function paintBareIce(ctx, from, to) {
   const across = ctx.createLinearGradient(0, -SIDE_LINE, 0, SIDE_LINE);
-  across.addColorStop(0, '#a3c3d6');
-  across.addColorStop(0.16, RINK.ice);
-  across.addColorStop(0.5, '#dceef6');
-  across.addColorStop(0.84, RINK.ice);
-  across.addColorStop(1, '#a0c1d4');
+  across.addColorStop(0, '#b4c6d8');
+  across.addColorStop(0.14, RINK.ice);
+  across.addColorStop(0.5, '#d8e4ef');
+  across.addColorStop(0.86, RINK.ice);
+  across.addColorStop(1, '#b0c2d5');
   ctx.fillStyle = across;
   ctx.fillRect(from, -3, to - from, 6);
 }
@@ -149,11 +155,11 @@ function paintHouse(ctx, tee, hairline) {
     g.addColorStop(1, `rgba(4,26,40,${alpha})`);
     disc(radius, g);
   };
-  disc(RING_RADII.twelve, lit(RING_RADII.twelve, '#2f80bc', RINK.ringBlue, '#0b4f86'));
+  disc(RING_RADII.twelve, lit(RING_RADII.twelve, '#2a62bd', RINK.ringBlue, '#143f88'));
   innerShade(RING_RADII.twelve, 0.1, 0.2);
-  disc(RING_RADII.eight, lit(RING_RADII.eight, '#fbffff', RINK.ringWhite, '#d3e2e8'));
+  disc(RING_RADII.eight, lit(RING_RADII.eight, '#f6fafd', RINK.ringWhite, '#d7e2ec'));
   innerShade(RING_RADII.eight, 0.07, 0.14);
-  disc(RING_RADII.four, lit(RING_RADII.four, '#d8574c', RINK.ringRed, '#a93028'));
+  disc(RING_RADII.four, lit(RING_RADII.four, '#cf3a48', RINK.ringRed, '#9c1f2c'));
   innerShade(RING_RADII.four, 0.06, 0.18);
   disc(RING_RADII.button, RINK.button);
   // A thin pale scribe line keeps every edge crisp.
@@ -205,7 +211,7 @@ function paintIceWordmarks(ctx) {
   }
 }
 
-function paintBoards(ctx, hairline, detailed) {
+function paintBoards(ctx, hairline) {
   const length = SHEET_END - SHEET_START + 1;
   for (const side of [-1, 1]) {
     const shade = ctx.createLinearGradient(0, side * SIDE_LINE, 0, side * (SIDE_LINE - 0.16));
@@ -218,37 +224,13 @@ function paintBoards(ctx, hairline, detailed) {
     ctx.fillStyle = RINK.boardEdge;
     const lip = Math.max(0.022, hairline);
     ctx.fillRect(SHEET_START, side < 0 ? -SIDE_LINE - lip : SIDE_LINE, length, lip);
-    paintLightStrip(ctx, side, length, lip);
   }
-  if (detailed) {
-    const slogans = ['BROOMLINE', 'PEBBLE & BRISTLE', 'LAST ROCK CLUB'];
-    for (let i = 0, x = SHEET_START + 1.1; x < 2.4; i++, x += 2.35) {
-      for (const side of [-1, 1]) {
-        const which = (i + (side > 0 ? 1 : 0)) % slogans.length;
-        text(ctx, slogans[which], x, side * 2.474, 0.098, which === 0 ? '#8fabbd' : RINK.boardText);
-        ctx.fillStyle = which === 0 ? RINK.hogRed : RINK.sweepCyan;
-        ctx.fillRect(x + 1.13, side * 2.474 - 0.035, 0.09, 0.07);
-      }
-    }
-  }
-  paintEndBoard(ctx, 2.62, SHEET_END, 1, detailed);
-  paintEndBoard(ctx, SHEET_START, -39.75, -1, detailed);
-}
-
-/** A cold strip of light under the board's lip, with its glow on the ice beside it. */
-function paintLightStrip(ctx, side, length, lip) {
-  const glow = ctx.createLinearGradient(0, side * SIDE_LINE, 0, side * (SIDE_LINE - 0.3));
-  glow.addColorStop(0, 'rgba(150,236,255,0.62)');
-  glow.addColorStop(0.3, 'rgba(140,226,250,0.2)');
-  glow.addColorStop(1, 'rgba(140,226,250,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(SHEET_START, side < 0 ? -SIDE_LINE : SIDE_LINE - 0.3, length, 0.3);
-  ctx.fillStyle = '#c9f8ff';
-  ctx.fillRect(SHEET_START, side < 0 ? -SIDE_LINE : SIDE_LINE - lip, length, lip);
+  paintEndBoard(ctx, 2.62, SHEET_END, 1);
+  paintEndBoard(ctx, SHEET_START, -39.75, -1);
 }
 
 /** The padded bumper across the end of the sheet. */
-function paintEndBoard(ctx, from, to, facing, detailed) {
+function paintEndBoard(ctx, from, to, facing) {
   ctx.fillStyle = RINK.board;
   ctx.fillRect(from, -3, to - from, 6);
   const edge = facing > 0 ? from : to;
@@ -259,18 +241,6 @@ function paintEndBoard(ctx, from, to, facing, detailed) {
   ctx.fillRect(Math.min(edge, edge - facing * 0.2), -SIDE_LINE, 0.2, SIDE_LINE * 2);
   ctx.fillStyle = RINK.hogRed;
   ctx.fillRect(facing > 0 ? edge : edge - 0.045, -3, 0.045, 6);
-  if (!detailed) return;
-  ctx.save();
-  ctx.translate(edge + facing * 0.16, 0);
-  ctx.rotate(-Math.PI / 2);
-  for (const across of [-1.5, 0, 1.5]) {
-    text(ctx, 'BROOMLINE', across, 0, 0.1, across ? RINK.boardText : '#8fabbd');
-    if (across) {
-      ctx.fillStyle = RINK.hogRed;
-      ctx.fillRect(across / 2 - 0.045, -0.035, 0.09, 0.07);
-    }
-  }
-  ctx.restore();
 }
 
 /** Centred lettering whose size is given in metres. */
@@ -287,25 +257,23 @@ function text(ctx, words, x, y, height, colour) {
   ctx.restore();
 }
 
-/** Frozen droplets: blurred noise, embossed, wrapping at the edges. */
+/** Frozen droplets of two sizes, lit from the upper left, wrapping at the edges. */
 function makePebble() {
   const n = PEBBLE_SIZE;
   const random = createRandom(4017);
-  let height = Float32Array.from({ length: n * n }, () => (random.next() > 0.86 ? 1 : 0));
-  for (let pass = 0; pass < 1; pass++) {
-    const soft = new Float32Array(n * n);
-    for (let y = 0; y < n; y++) {
-      const up = ((y + n - 1) % n) * n;
-      const down = ((y + 1) % n) * n;
-      for (let x = 0; x < n; x++) {
-        const l = (x + n - 1) % n;
-        const r = (x + 1) % n;
-        soft[y * n + x] = (height[y * n + x] * 2 + height[y * n + l] + height[y * n + r]
-          + height[up + x] + height[down + x]) / 6;
+  const height = new Float32Array(n * n);
+  const drop = (cx, cy, radius, rise) => {
+    const reach = Math.ceil(radius);
+    for (let dy = -reach; dy <= reach; dy++) {
+      for (let dx = -reach; dx <= reach; dx++) {
+        const near = 1 - (dx * dx + dy * dy) / (radius * radius);
+        if (near > 0) height[((cy + dy + n) % n) * n + ((cx + dx + n) % n)] += near * rise;
       }
     }
-    height = soft;
-  }
+  };
+  const anywhere = () => Math.floor(random.next() * n);
+  for (let i = 0; i < 26000; i++) drop(anywhere(), anywhere(), 1.05 + random.next() * 0.5, 0.3 + random.next() * 0.5);
+  for (let i = 0; i < 1500; i++) drop(anywhere(), anywhere(), 1.5 + random.next() * 0.9, 0.3 + random.next() * 0.5);
   const canvas = makeCanvas(n, n);
   const ctx = canvas.getContext('2d');
   const image = ctx.createImageData(n, n);
@@ -316,14 +284,33 @@ function makePebble() {
       const slope = after - before;
       const i = (y * n + x) * 4;
       const bright = slope > 0;
-      image.data[i] = bright ? 255 : 38;
-      image.data[i + 1] = bright ? 255 : 84;
-      image.data[i + 2] = bright ? 255 : 118;
-      image.data[i + 3] = Math.min(24, Math.abs(slope) * (bright ? 40 : 22));
+      image.data[i] = bright ? 255 : 44;
+      image.data[i + 1] = bright ? 255 : 72;
+      image.data[i + 2] = bright ? 255 : 108;
+      image.data[i + 3] = Math.min(bright ? 74 : 34, Math.abs(slope) * (bright ? 46 : 22));
     }
   }
   ctx.putImageData(image, 0, 0);
   return canvas;
+}
+
+/** Here and there a droplet catches a lamp: close together under the lights, rare between them. */
+function paintGlints(ctx, from, to) {
+  const random = createRandom(2203);
+  const count = Math.round((SHEET_END - SHEET_START) * 420);
+  for (let i = 0; i < count; i++) {
+    const lamp = random.next() < 0.6;
+    const row = Math.floor(random.next() * 14);
+    const x = lamp ? SHEET_END - row * 3.2 - 1.3 + random.spread() * 0.62 : SHEET_START + random.next() * (SHEET_END - SHEET_START);
+    const y = lamp ? (random.next() < 0.5 ? -1 : 1) * 1.75 + random.spread() * 0.45 : random.spread() * SIDE_LINE * 0.4;
+    const size = 0.0035 + random.next() ** 4 * 0.007;
+    const alpha = 0.3 + random.next() * 0.6;
+    if (x < from - 0.1 || x > to + 0.1 || Math.abs(y) > SIDE_LINE) continue;
+    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function makeScuffs() {

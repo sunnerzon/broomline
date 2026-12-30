@@ -3,29 +3,44 @@ import { TEAM_NAMES, teamMark } from './team-badge.js';
 
 const byId = (id) => document.getElementById(id);
 
-/** Writes line score, hammer, stones left, end and match score from the match itself. */
+/** The top bar: end, score, stones left and hammer, all read from the match itself. */
 export class Scoreboard {
   constructor() {
     this.lineScore = byId('line-score');
-    this.shown = '';
+    this.shown = new Map();
   }
 
-  update(match, phaseName, goal = null) {
-    const html = lineScoreTable(match, { detailed: true });
-    if (html !== this.shown) {
-      this.shown = html;
-      this.lineScore.innerHTML = html;
-    }
-    setText(byId('end-label'), goal ? `${endLabel(match)} • Goal: ${goal}` : endLabel(match));
+  update(match, phaseName, { full = false } = {}) {
+    this.lineScore.hidden = !full;
+    if (full) this.write(this.lineScore, lineScoreTable(match));
+    setText(byId('end-label'), endLabel(match).replaceAll(' / ', '/'));
     setText(byId('phase-label'), phaseName);
     setText(byId('big-score'), `${match.score.red}:${match.score.yellow}`);
+    const holder = match.hammerNext;
+    byId('hammer').className = `chip ${holder}`;
+    setText(byId('hammer-name'), `Hammer ${TEAM_NAMES[holder]}`);
+    for (const [id, team] of [['red-left', 'red'], ['gold-left', 'yellow']]) {
+      const left = match.stonesLeft(team);
+      const label = `${left} ${left === 1 ? 'stone' : 'stones'} left`;
+      const element = byId(id);
+      if (element.title === label) continue;
+      element.title = label;
+      element.setAttribute('aria-label', label);
+      this.write(element, '<u></u>'.repeat(left));
+    }
+  }
+
+  write(element, html) {
+    if (this.shown.get(element) === html) return;
+    this.shown.set(element, html);
+    element.innerHTML = html;
   }
 }
 
 export const endLabel = (match) => (match.isExtraEnd ? `Extra end ${match.end - match.ends}` : `End ${match.end} / ${match.ends}`);
 
 /** One row a side: a dash until an end is played, then its points. */
-export function lineScoreTable(match, { detailed = false } = {}) {
+export function lineScoreTable(match) {
   const ends = Array.from({ length: Math.max(match.ends, match.end) }, (_, i) => i + 1);
   const heads = ends.map((end) => `<th>${end > match.ends ? `X${end - match.ends}` : end}</th>`).join('');
   const rows = ['red', 'yellow'].map((team) => {
@@ -33,12 +48,7 @@ export function lineScoreTable(match, { detailed = false } = {}) {
       const played = match.lineScore.find((entry) => entry.end === end);
       return `<td>${played ? (played.team === team ? played.points : 0) : '–'}</td>`;
     }).join('');
-    const holder = match.hammerNext === team ? `<span class="hammer-badge ${team}">HAMMER</span>` : '';
-    const details = detailed ? `<td class="hammer">${holder}</td><td class="left">${match.stonesLeft(team)}</td>` : '';
-    const name = `${TEAM_NAMES[team]}${detailed && team === 'red' ? ' (you)' : ''}`;
-    return `<tr><th scope="row" class="${team}">${teamMark(team)} ${name}</th>${cells}<td class="total">${match.score[team]}</td>${details}</tr>`;
+    return `<tr><th scope="row" class="${team}">${teamMark(team)} ${TEAM_NAMES[team]}</th>${cells}<td class="total">${match.score[team]}</td></tr>`;
   }).join('');
-  const width = detailed && ends.length > 5 ? ' style="--end-width:27px"' : '';
-  return `<table class="line-score"${width}><thead><tr><th>${detailed ? 'Team' : 'Line score'}</th>${heads}<th class="total">Total</th>`
-    + `${detailed ? '<th class="hammer">Hammer</th><th class="left">Left</th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="line-score"><thead><tr><th>Line score</th>${heads}<th class="total">Total</th></tr></thead><tbody>${rows}</tbody></table>`;
 }

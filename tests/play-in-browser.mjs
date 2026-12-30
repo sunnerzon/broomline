@@ -1,5 +1,5 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
-// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|match> [screenshot directory]
+// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|pictures|match> [screenshot directory]
 // Playwright is a test-only dependency: ordinary Node module resolution finds the trusted, already
 // installed official package by its fixed name, and no environment value of this script picks a program
 // to load. It is never part of the running game or of what main.ts hands in.
@@ -18,6 +18,7 @@ const OPENING_SHOTS = {
   miss: { weight: 0.48, broomY: 0, turn: 1 },
   'sweep-late': { weight: 0.31, broomY: -1.4, turn: 1, sweepFrom: -13 },
 };
+const COVER_SHOT = { weight: 0.36, broomY: -1.5, turn: 1, sweepFrom: -9, pictureAt: -1.75 };
 
 const [scenario = 'draw', shotsDirectory = null] = process.argv.slice(2);
 const server = createServer(async (request, response) => {
@@ -34,6 +35,13 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+// Lets a test stop the page between two frames, to photograph exactly the one it is waiting for.
+await page.addInitScript(() => {
+  const next = globalThis.requestAnimationFrame.bind(globalThis);
+  globalThis.requestAnimationFrame = (draw) => next(function tick(now) {
+    if (globalThis.holdWhen?.()) { globalThis.held = true; next(tick); } else draw(now);
+  });
+});
 const problems = [];
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push(m.text()); });
 page.on('pageerror', (e) => problems.push(String(e)));
@@ -111,11 +119,11 @@ async function checkExtraEnd() {
 /** Every state of the sweeping controls, reached by holding and letting go. */
 async function playSweepStates() {
   const crew = () => read('({ working: broomline.session.match.crew.working, energy: broomline.session.match.crew.energy, hint: document.getElementById("sweep-hint").textContent, name: document.getElementById("energy-name").textContent })');
-  const button = await page.locator('#sweep-button').boundingBox();
-  const centre = [button.x + button.width / 2, button.y + button.height / 2];
   assert.equal(await page.locator('#sweep-button').isDisabled(), true);
   await throwStone({ weight: 0.2, broomY: -1.2, turn: 1 });
   await until("broomline.session.sweepState === 'ready'");
+  const button = await page.locator('#sweep-button').boundingBox();
+  const centre = [button.x + button.width / 2, button.y + button.height / 2];
   await page.mouse.move(...centre);
   await page.mouse.down();
   await page.waitForTimeout(400);
@@ -252,6 +260,52 @@ async function playOwnLine() {
   console.log('own line: both lanes solved by hand, both lost on fresh ice, retry starts clean');
 }
 
+/** Photographs the first frame on which `condition` holds, as it was drawn, then lets the game run on. */
+async function shootFrame(name, condition) {
+  await page.evaluate((test) => { globalThis.held = false; globalThis.holdWhen = new Function(`return ${test}`); }, condition);
+  await until('held === true');
+  await shoot(name);
+  await page.evaluate(() => { globalThis.holdWhen = null; });
+}
+
+/** The four pictures in screenshots/, each a frame of a real shot played by mouse and keyboard. */
+async function takePictures() {
+  const delivered = 'broomline.session.match.world.delivered';
+  await throwStone(COVER_SHOT);
+  await until(`${delivered}?.x > ${COVER_SHOT.sweepFrom}`);
+  await page.keyboard.down('Space');
+  await shootFrame('1-sweeping-the-last-stone', `${delivered}?.x > ${COVER_SHOT.pictureAt}`);
+  await page.keyboard.up('Space');
+  await until("document.getElementById('card').open");
+
+  await openChallenge('read-the-ice');
+  await throwStone({ weight: 0.43, broomY: -1.4, turn: 1 });
+  await until("document.getElementById('card').open");
+  const settled = "broomline.session.match.result && broomline.renderer.camera.zoom > 1.159 && !document.getElementById('card').open && broomline.renderer.camera.centreX === broomline.renderer.camera.target().x";
+  for (const [ice, name] of [['fresh', '3-same-throw-fresh-ice'], ['polished', '2-same-throw-polished-ice']]) {
+    await page.getByRole('button', { name: `Same throw, ${ice} ice` }).click();
+    await shootFrame(name, settled);
+    const { result, score } = await matchFacts();
+    console.log(name, JSON.stringify({ score, team: result.team, points: result.points, hammer: await page.locator('#hammer-name').textContent(), measured: await page.locator('#result-banner em').textContent() }));
+    await until("document.getElementById('card').open");
+  }
+
+  await openChallenge('double-for-the-win');
+  await throwStone({ weight: 0.77, broomY: 0.01, turn: 1 });
+  await shootFrame('4-double-for-the-win', 'broomline.renderer.impacts.chips.some((chip) => chip.age > 0.17)');
+  await until("document.getElementById('card').open");
+  console.log('4-double-for-the-win', JSON.stringify((await matchFacts()).result));
+}
+
+async function openChallenge(id) {
+  await page.evaluate(() => { globalThis.holdWhen = null; });
+  const toList = page.getByRole('button', { name: /^(Tactical challenges|Challenges|All challenges)/ }).first();
+  await toList.click();
+  await page.locator(`[data-challenge="${id}"]`).click();
+  await page.getByRole('button', { name: 'Play selected challenge' }).click();
+  await page.waitForTimeout(900);
+}
+
 /** Leaves a tied opening for the challenges and comes back to its extra end. */
 async function leaveAndReturn() {
   await page.getByRole('button', { name: 'Tactical challenges' }).click();
@@ -314,6 +368,7 @@ try {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
   if (scenario === 'match') await playMatch();
+  else if (scenario === 'pictures') await takePictures();
   else if (scenario === 'states') await playSweepStates();
   else if (scenario === 'challenges' || scenario === 'own-line') {
     await page.keyboard.down('KeyF'); // past the opening, straight to the list

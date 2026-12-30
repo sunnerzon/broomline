@@ -10,7 +10,7 @@ const AGE_BANDS = 7;
 const HEAD_LENGTH = 0.2;           // the head lies along the path while it scrubs across it
 const BRISTLES = 4;
 const RESTART_GAP = 0.45;          // metres; a longer jump, or a knock off course, starts a new stretch
-const LAYER_SCALES = [106, 28];    // px per metre: main view, overview
+const LAYER_SCALES = [150, 14];    // px per metre: main view, overview
 
 /**
  * What is seen of a pass over the ice: bristle marks that soon dull, and the faint line each stone
@@ -115,9 +115,9 @@ export class BrushTrail {
     const { originX, originY, scale } = camera;
     // Marks of one age and shade are stroked together: a handful of strokes a frame, not hundreds.
     for (const dark of [false, true]) {
-      ctx.strokeStyle = dark ? '#2f86ad' : '#ffffff';
+      ctx.strokeStyle = dark ? '#3d7ba4' : '#ffffff';
       for (let band = 0; band < AGE_BANDS; band++) {
-        ctx.globalAlpha = (1 - band / AGE_BANDS) ** 1.6 * (dark ? 0.3 : 0.62);
+        ctx.globalAlpha = (1 - band / AGE_BANDS) ** 1.6 * (dark ? 0.34 : 0.8);
         ctx.beginPath();
         for (const mark of this.marks) {
           if (mark.dark !== dark || Math.floor((mark.age / MARK_LIFE) * AGE_BANDS) !== band) continue;

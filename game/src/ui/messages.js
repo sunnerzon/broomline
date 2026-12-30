@@ -9,15 +9,14 @@ const RIVAL_CALLS = {
 };
 
 export const CUES = {
-  aim: (match, challenge) => (challenge ? challengeAim(match, challenge) : [`Your stone · ${match.end === match.ends ? 'final end' : endLabel(match)}`, 'Move broom • drag left for weight • release to throw']),
-  slide: (final) => ['Hold space to sweep', final ? 'Sweep to carry the final stone further and straighter.' : 'Brushing carries the stone further and straighter.'],
+  aim: (match, challenge) => (challenge ? challengeAim(match, challenge) : ['Your stone • aim', 'Move the broom, pull left for weight, let go to throw.']),
+  slide: (final, name) => [final ? `Last stone • ${name}` : 'Hold space to sweep', final ? 'Hold SPACE: further and straighter.' : 'It runs further and straighter.'],
   spent: ['Sweepers are spent', 'Brooms stay up until the next stone.'],
   rivalThinking: ['Gold to throw', 'Their skip is reading the ice.'],
   rivalCall: (plan) => RIVAL_CALLS[plan.kind],
-  sameThrow: ['Same throw • fresh ice', 'Same broom, weight, turn and sweeping. No polish.'],
-  lastStone: (match) => [`${iceName(match)} • ${resultName(match.result)}`, lastStoneReport(match)],
+  sameThrow: (ice) => [`Same throw • ${ice} ice`, `Same broom, weight, turn and sweeping${ice === 'fresh' ? '. No polish.' : ', same polish.'}`],
   guardRestored: ['Free guard zone', 'Too early to remove a guard: it goes back, the thrown stone comes off.'],
-  counting: ['Counting the end', 'Only stones closer than the rival’s best stone score.'],
+  counting: ['Counting the end', 'Stones closer than the rival’s best one score.'],
 };
 
 const PLAYER_STONES = (challenge) => Math.ceil((challenge.toCome ?? 1) / 2);
@@ -31,12 +30,12 @@ export function stoneNumber(match, challenge) {
 function challengeAim(match, challenge) {
   if (PLAYER_STONES(challenge) === 1) {
     return challenge.history.length
-      ? [`Read the ice • ${challenge.goal}`, 'The blue lane is polished: stones run further and straighter.']
+      ? [`Read the ice • ${challenge.goal}`, 'The shining lane is polished: stones run on, and straighter.']
       : [`${challenge.name} • ${challenge.goal}`, `${challenge.hint} One stone, no reply.`];
   }
   return stoneNumber(match, challenge) === 1
-    ? ['Stone 1 of 2 • Make a lane', 'What you sweep now stays blue for your last stone. Gold replies.']
-    : ['Stone 2 of 2 • Score +1', 'Your own lane is still polished. Lie closer than gold.'];
+    ? ['Stone 1 of 2 • Make a lane', 'Swept ice stays polished for your last stone.']
+    : ['Stone 2 of 2 • Score +1', 'Your own lane still shines. Lie closer than gold.'];
 }
 
 export const resultName = ({ team, points }) => (team ? `${TEAM_NAMES[team]} scores ${points}` : 'No points');
@@ -56,7 +55,7 @@ function lastStoneReport(match) {
 export function phaseName({ match, sweepState, isOpening, challenge, comparing, cardOpen, playerThrows }) {
   if (challenge && cardOpen && match.phase === 'ready') return 'Challenge • preview';
   if (challenge && match.result) return `${iceName(match)} • ${match.result.team ? `${TEAM_NAMES[match.result.team]} ${match.result.points}` : 'blank'}`;
-  if (comparing) return 'Same throw • fresh ice';
+  if (comparing) return `Same throw • ${comparing} ice`;
   if (match.phase === 'finished') return 'Match complete';
   if (match.phase === 'endScored') return 'End complete';
   if (sweepState === 'rival-sweeping') return 'Gold sweeping';
@@ -75,7 +74,7 @@ const OPENING_CHOICES = [{ name: 'Draw +1', note: 'Extra end' }, { name: 'Take-o
 
 /** The two choices before a stone: the opening's, or a challenge's routes for this stone. */
 export const choicesFor = (match, challenge) => (challenge
-  ? ['Two ways', challenge.routes[stoneNumber(match, challenge) - 1]]
+  ? [`Goal: ${challenge.goal} • two ways`, challenge.routes[stoneNumber(match, challenge) - 1]]
   : ['Last stone decision', OPENING_CHOICES]);
 
 export const openingCard = {
@@ -106,7 +105,8 @@ export function endCard(match) {
       <span class="score-label">${level ? 'Match level' : 'Red / Gold'}</span>
       <div class="score-row">${scoreLine(match.score)}
         <span class="hammer-line ${hammerNext}">${teamMark(hammerNext)}${TEAM_NAMES[hammerNext]} ${result.team ? 'takes' : 'keeps'} hammer</span></div>
-      <p>${note}</p>`,
+      <p>${note}</p>
+      <div class="table-frame">${lineScoreTable(match)}</div>`,
   };
 }
 
@@ -124,15 +124,15 @@ export function challengeCard(match, challenge, solved, progress, total) {
 }
 
 /** The same throw on both kinds of ice, each with the count it really led to. */
-export function comparisonCard(match, { result }) {
-  const same = result.team === match.result.team && result.points === match.result.points;
+export function comparisonCard(match, { results: { polished, fresh } }) {
+  const same = polished.team === fresh.team && polished.points === fresh.points;
   return {
-    label: 'The same throw on fresh ice',
+    label: 'The same throw on two kinds of ice',
     body: `<p class="eyebrow">Same throw, two kinds of ice</p>
       <h1>${same ? 'Same count' : 'The ice decided'}</h1>
-      <div class="option"><b>Polished</b><span class="${result.team ?? ''}">${resultName(result)}</span></div>
-      <div class="option"><b>Fresh</b><span class="${match.result.team ?? ''}">${resultName(match.result)}</span></div>
-      <p>${lastStoneReport(match)}</p>`,
+      <div class="option"><b>Polished</b><span class="${polished.team ?? ''}">${resultName(polished)}</span></div>
+      <div class="option"><b>Fresh</b><span class="${fresh.team ?? ''}">${resultName(fresh)}</span></div>
+      <p>Same stones, broom, weight, turn and sweeping. Only the polish is gone.</p>`,
   };
 }
 

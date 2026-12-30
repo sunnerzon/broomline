@@ -5,7 +5,7 @@ import { createRandom } from '../core/random.js';
 import { Delivery, withHandError } from './delivery.js';
 import { ChallengeProgress, findChallenge, setUpChallenge } from './challenges.js';
 import { Match } from './match.js';
-import { beforeLastThrowOnFreshIce } from './same-throw-fresh-ice.js';
+import { beforeLastThrow } from './same-throw.js';
 import { SKILL, planShot, releaseForSweepers, rivalWantsSweep } from './skip-ai.js';
 
 export const PLAYER = 'red';
@@ -54,11 +54,15 @@ export class Session {
     this.begin(setUpChallenge(this.challenge));
   }
 
-  /** Throws the last stone again, swept at the same moments, on ice without any polish. */
-  compareOnFreshIce() {
-    const { result, lastThrow } = this.match;
-    this.comparison = { result, swept: lastThrow.swept };
-    this.match = beforeLastThrowOnFreshIce(this.match);
+  /**
+   * Throws the last stone again, swept at the same moments: on the 'polished' ice it really ran on,
+   * or on 'fresh' ice without any polish. Everything else is the same both times.
+   */
+  throwAgain(ice) {
+    this.comparison ??= { lastThrow: this.match.lastThrow, results: { polished: this.match.result } };
+    const { lastThrow } = this.comparison;
+    this.comparison.ice = ice;
+    this.match = beforeLastThrow(lastThrow, ice === 'polished' ? lastThrow.ice : null);
     this.release(lastThrow.shot);
   }
 
@@ -172,7 +176,7 @@ export class Session {
   }
 
   wantsSweep() {
-    if (this.comparison) return this.comparison.swept[this.match.lastThrow.swept.length] ?? false;
+    if (this.comparison) return this.comparison.lastThrow.swept[this.match.lastThrow.swept.length] ?? false;
     return this.slidingTeam === PLAYER ? this.sweepRequested : this.rivalSweeps;
   }
 
@@ -190,7 +194,8 @@ export class Session {
     this.events.stonesRested();
     this.projected = null;
     if (violated) this.events.guardRestored(this.slidingTeam);
-    if (result && this.challenge && !this.comparison) this.challengeSolved = this.progress.record(this.challenge, this.match);
+    if (result && this.comparison) this.comparison.results[this.comparison.ice] = result;
+    else if (result && this.challenge) this.challengeSolved = this.progress.record(this.challenge, this.match);
     if (result) this.events.endScored(result);
     else this.beginTurn();
   }

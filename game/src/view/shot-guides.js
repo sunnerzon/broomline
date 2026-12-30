@@ -15,7 +15,7 @@ export function drawAimPath(ctx, camera, path) {
   const lastInView = camera.toSheet(viewport.x + viewport.width, 0).x + 1;
   ctx.save();
   ctx.lineCap = 'round';
-  const dashes = [];
+  const dashes = new Map(); // each dash whole, though it may cross several steps of the path
   let travelled = 0;
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1];
@@ -32,7 +32,8 @@ export function drawAimPath(ctx, camera, path) {
         const y0 = originY + (a.y + (b.y - a.y) * from) * scale;
         const x1 = originX + (a.x + (b.x - a.x) * to) * scale;
         const y1 = originY + (a.y + (b.y - a.y) * to) * scale;
-        dashes.push({ x0, y0, x1, y1, alpha: Math.min(1, left * 5) });
+        if (!dashes.has(k)) dashes.set(k, { points: [[x0, y0]], alpha: Math.min(1, left * 5) });
+        dashes.get(k).points.push([x1, y1]);
       }
     }
     travelled += length;
@@ -41,11 +42,10 @@ export function drawAimPath(ctx, camera, path) {
   for (const [width, colour] of [[0.086, '#ffffff'], [0.046, RINK.aim]]) {
     ctx.lineWidth = width * scale;
     ctx.strokeStyle = colour;
-    for (const { x0, y0, x1, y1, alpha } of dashes) {
+    for (const { points, alpha } of dashes.values()) {
       ctx.globalAlpha = alpha;
       ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
+      for (const [x, y] of points) ctx.lineTo(x, y);
       ctx.stroke();
     }
   }
@@ -78,7 +78,7 @@ export function drawActiveRing(ctx, camera, stone, sweeping) {
   ctx.arc(at.x, at.y, STONE_RADIUS * camera.scale * 1.32, 0, Math.PI * 2);
   ctx.lineWidth = 2;
   ctx.globalAlpha = sweeping ? 0.95 : 0.5;
-  ctx.strokeStyle = sweeping && stone.team === 'red' ? RINK.sweepCyan : TEAM_COLOURS[stone.team].main;
+  ctx.strokeStyle = sweeping && stone.team === 'red' ? RINK.sweepGlow : TEAM_COLOURS[stone.team].main;
   ctx.stroke();
   ctx.restore();
 }

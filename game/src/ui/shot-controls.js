@@ -20,9 +20,12 @@ const ENERGY_NAMES = {
   'rival-sweeping': 'Gold sweeping',
 };
 
-/** The footer: turn, weight, deliver, sweep, energy and sound, each showing whether it can be used. */
+/** The bottom bar: turn, weight, deliver, sweep, energy, map and sound. */
 export class ShotControls {
-  constructor({ onTurn, onDeliver, onSweep, onSound }) {
+  constructor({ onTurn, onDeliver, onSweep, onSound, onMap }) {
+    this.element = byId('shot-controls');
+    this.map = byId('map-button');
+    this.map.addEventListener('click', onMap);
     this.turn = byId('turn-button');
     this.deliver = byId('deliver-button');
     this.sweep = byId('sweep-button');
@@ -38,10 +41,12 @@ export class ShotControls {
       this.sweep.addEventListener(end, () => onSweep(false));
     }
     // Enter and Space belong to the shot, never to whichever button was clicked last.
-    for (const button of [this.turn, this.deliver, this.sweep, this.sound]) button.tabIndex = -1;
+    for (const button of [this.turn, this.deliver, this.sweep, this.sound, this.map]) button.tabIndex = -1;
   }
 
-  update({ aiming, sliding, delivery, energy, sweepState, muted }) {
+  /** Only what this moment needs is on show: aiming, a running stone, the rival's turn, or none. */
+  update({ aiming, sliding, rivalTurn, delivery, energy, sweepState, muted }) {
+    this.element.dataset.phase = aiming ? 'aim' : rivalTurn ? (sliding ? 'rival' : 'wait') : sliding ? 'slide' : 'rest';
     this.showDelivery(aiming, sliding, delivery);
     this.showSweeping(sweepState, energy);
     setText(byId('sound-name'), muted ? 'Sound off' : 'Sound on');
@@ -53,7 +58,7 @@ export class ShotControls {
     const clockwise = delivery.turn > 0;
     setText(byId('turn-name'), clockwise ? 'CW' : 'CCW');
     byId('turn-icon').classList.toggle('mirrored', !clockwise);
-    setText(byId('turn-hint'), `Curls ${clockwise ? 'down' : 'up'} · Q / E`);
+    setText(byId('turn-hint'), 'Q / E');
     setText(byId('weight-name'), callForWeight(delivery.weight));
     setText(byId('weight-value'), String(Math.round(delivery.weight * 100)));
     fill('weight-bar', delivery.weight);

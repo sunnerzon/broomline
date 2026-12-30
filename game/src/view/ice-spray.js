@@ -38,7 +38,7 @@ export class IceSpray {
     if (!this.flecks.length) return;
     ctx.save();
     for (const pass of ['shade', 'light']) {
-      ctx.fillStyle = pass === 'shade' ? '#4b93b8' : '#ffffff';
+      ctx.fillStyle = pass === 'shade' ? '#6f93b3' : '#ffffff';
       const offset = pass === 'shade' ? 0.8 : 0;
       for (const fleck of this.flecks) {
         ctx.globalAlpha = (1 - fleck.age / fleck.life) * (pass === 'shade' ? 0.45 : 0.95);

@@ -92,9 +92,13 @@ for (const [name, { first, last }] of Object.entries(LANES)) {
       const own = describe(session.match);
       assert.equal(session.challengeSolved, own.team === 'red');
       assert.ok(session.canCompare);
-      session.compareOnFreshIce();
-      while (session.isSliding) session.update(1 / 60, false);
-      const fresh = describe(session.match);
+      const replay = (ice) => {
+        session.throwAgain(ice);
+        while (session.isSliding) session.update(1 / 60, false);
+        return describe(session.match);
+      };
+      const fresh = replay('fresh');
+      assert.deepEqual(replay('polished'), own, 'on the ice it ran on, the same throw does the same again');
       if (own.team === 'red' && fresh.team !== 'red') decidedByTheLane++;
       if (!weight && !broomY) {
         console.log(`lane ${name}: own (${own.x.toFixed(3)}, ${own.y.toFixed(3)}) ${own.team} ${own.points}; fresh (${fresh.x.toFixed(3)}, ${fresh.y.toFixed(3)}) ${fresh.team} ${fresh.points}`);

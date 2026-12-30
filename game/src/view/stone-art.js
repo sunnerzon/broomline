@@ -3,8 +3,10 @@ import { createRandom } from '../core/random.js';
 import { TEAM_COLOURS, makeCanvas } from './palette.js';
 
 const OVERSAMPLE = 2;              // rotated sprites stay sharp when drawn from twice the size
-const SMALL_STONE_RADIUS = 8;      // below this the handle drops out and the team mark takes over
-const SHADOW_REACH = 1.95;
+const SIZE_STEP = 14;              // sprites come in steps, so a moving camera reuses them
+const SMALL_STONE_RADIUS = 8;      // below this only the team's colour is left
+const SHADOW_REACH = 2.1;
+const CAP = 0.69;                  // the coloured cap, as a share of the stone's radius
 
 const sprites = new Map();
 
@@ -13,13 +15,14 @@ const sprites = new Map();
  * the light and the shadow stay put.
  */
 export function drawStone(ctx, { team, angle }, screenX, screenY, radius, dpr = 1) {
-  const size = Math.max(4, Math.round(radius * dpr * OVERSAMPLE));
   const small = radius < SMALL_STONE_RADIUS;
-  const shadow = sprite(`shadow${size}`, size * SHADOW_REACH, paintShadow);
-  const reach = radius * SHADOW_REACH;
-  ctx.drawImage(shadow, screenX - reach + radius * 0.32, screenY - reach + radius * 0.4, reach * 2, reach * 2);
-
-  const body = sprite(`${team}${small}${size}`, size, (c) => paintBody(c, team, small));
+  const exact = radius * dpr * OVERSAMPLE;
+  const size = small ? Math.max(4, Math.round(exact)) : Math.ceil(exact / SIZE_STEP) * SIZE_STEP;
+  if (!small) {
+    const reach = radius * SHADOW_REACH;
+    ctx.drawImage(sprite(`shadow${size}`, size, paintShadow), screenX - reach, screenY - reach, reach * 2, reach * 2);
+  }
+  const body = sprite(`${team}${small}${size}`, size, (c) => (small ? paintDot(c, team) : paintBody(c, team)));
   ctx.translate(screenX, screenY);
   ctx.rotate(angle);
   ctx.drawImage(body, -radius, -radius, radius * 2, radius * 2);
@@ -45,135 +48,110 @@ function sprite(key, halfSize, paint) {
   return canvas;
 }
 
-const circle = (ctx, radius) => { ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); };
+function disc(ctx, radius, fill, x = 0, y = 0) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
 
+/** A tight dark line of contact all round, and the body's height falling away down and right. */
 function paintShadow(ctx) {
-  const g = ctx.createRadialGradient(0, 0, 0.42, 0, 0, 1);
-  g.addColorStop(0, 'rgba(4,26,48,0.8)');
-  g.addColorStop(0.3, 'rgba(4,26,48,0.42)');
-  g.addColorStop(1, 'rgba(6,24,40,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(-1, -1, 2, 2);
+  const unit = 1 / SHADOW_REACH;
+  const soft = (x, y, inner, outer, alpha) => {
+    const g = ctx.createRadialGradient(x, y, inner, x, y, outer);
+    g.addColorStop(0, `rgba(12,26,44,${alpha})`);
+    g.addColorStop(0.5, `rgba(12,26,44,${alpha * 0.38})`);
+    g.addColorStop(1, 'rgba(12,26,44,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(-1, -1, 2, 2);
+  };
+  soft(0.5 * unit, 0.56 * unit, 0.45 * unit, 1.5 * unit, 0.42);
+  soft(0.24 * unit, 0.28 * unit, 0.72 * unit, 1.28 * unit, 0.5);
+  soft(0.03 * unit, 0.05 * unit, 0.94 * unit, 1.13 * unit, 0.85);
 }
 
-function paintBody(ctx, team, small) {
+function paintDot(ctx, team) {
+  disc(ctx, 1, '#111820');
+  disc(ctx, 0.76, TEAM_COLOURS[team].main);
+}
+
+function paintBody(ctx, team) {
   const colours = TEAM_COLOURS[team];
-  circle(ctx, 0.99);
-  ctx.fillStyle = '#26313a';
-  ctx.fill();
-  if (small) {
-    circle(ctx, 0.84);
-    ctx.fillStyle = colours.main;
-    ctx.fill();
-    paintMark(ctx, team, colours, 1.35);
-    return;
-  }
+  disc(ctx, 0.99, '#20272e');
   paintGranite(ctx, team);
-  paintCap(ctx, team, colours);
-  paintMark(ctx, team, colours, 1.1);
-  paintHandle(ctx, colours);
+  // The cap sits in a dark seat, so gold stands off the pale granite as well as red does.
+  disc(ctx, CAP + 0.075, 'rgba(14,20,27,0.55)', 0.015, 0.02);
+  disc(ctx, CAP + 0.045, '#171d24');
+  disc(ctx, CAP, colours.dark);
+  disc(ctx, CAP - 0.035, colours.main);
+  paintHandle(ctx, team, colours);
 }
 
+/** Grey granite: a rounded body of close-packed grains, dark, mid and bright. */
 function paintGranite(ctx, team) {
-  const granite = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 0.94);
-  granite.addColorStop(0, '#7f8c96');
-  granite.addColorStop(0.45, '#c8d3da');
-  granite.addColorStop(0.75, '#a3b0b9');
-  granite.addColorStop(1, '#56636d');
-  circle(ctx, 0.93);
-  ctx.fillStyle = granite;
-  ctx.fill();
+  const granite = ctx.createRadialGradient(0, 0, 0.62, 0, 0, 0.97);
+  granite.addColorStop(0, '#6d767f');
+  granite.addColorStop(0.42, '#9aa4ac');
+  granite.addColorStop(0.72, '#828c95');
+  granite.addColorStop(1, '#4a535b');
+  disc(ctx, 0.965, granite);
   const random = createRandom(team === 'red' ? 71 : 172);
-  for (let i = 0; i < 260; i++) {
+  const grains = ['rgba(26,32,39,0.72)', 'rgba(62,71,80,0.6)', 'rgba(214,222,228,0.62)', 'rgba(248,251,253,0.7)', 'rgba(120,108,106,0.5)'];
+  for (let i = 0; i < 900; i++) {
     const angle = random.next() * Math.PI * 2;
-    const radius = 0.68 + random.next() * 0.23;
-    ctx.fillStyle = random.next() > 0.5 ? 'rgba(28,38,48,0.6)' : 'rgba(245,250,252,0.65)';
-    ctx.beginPath();
-    ctx.arc(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.012 + random.next() * 0.026, 0, Math.PI * 2);
-    ctx.fill();
+    const radius = Math.sqrt(0.46 + random.next() * 0.45);
+    disc(ctx, 0.008 + random.next() ** 2 * 0.03, grains[Math.floor(random.next() * grains.length)], Math.cos(angle) * radius, Math.sin(angle) * radius);
   }
-  // The dull striking band shows as a darker edge from above.
-  circle(ctx, 0.9);
-  ctx.lineWidth = 0.055;
-  ctx.strokeStyle = 'rgba(40,52,62,0.55)';
-  ctx.stroke();
 }
 
-/** Red wears a round cap, yellow a squared one: the outline alone tells them apart. */
-function traceCap(ctx, team, size) {
-  if (team === 'red') { circle(ctx, size); return; }
-  const half = size * 0.9;
-  ctx.beginPath();
-  ctx.roundRect(-half, -half, half * 2, half * 2, half * 0.42);
-}
-
-function paintCap(ctx, team, colours) {
-  traceCap(ctx, team, 0.79);
-  ctx.fillStyle = 'rgba(16,24,32,0.75)';
-  ctx.fill();
-  traceCap(ctx, team, 0.74);
-  ctx.fillStyle = colours.main;
-  ctx.fill();
-  traceCap(ctx, team, 0.68);
-  ctx.lineWidth = 0.05;
-  ctx.strokeStyle = colours.light;
-  ctx.globalAlpha = 0.6;
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-}
-
-/** Red: a chevron. Yellow: a double bar. */
-function paintMark(ctx, team, colours, size) {
-  ctx.save();
-  ctx.scale(size, size);
-  ctx.strokeStyle = colours.mark;
-  ctx.lineWidth = 0.15;
-  ctx.lineCap = 'butt';
-  ctx.beginPath();
-  if (team === 'red') {
-    ctx.moveTo(0.02, -0.46);
-    ctx.lineTo(-0.42, 0);
-    ctx.lineTo(0.02, 0.46);
-  } else {
-    ctx.moveTo(-0.38, -0.42); ctx.lineTo(-0.38, 0.42);
-    ctx.moveTo(-0.08, -0.42); ctx.lineTo(-0.08, 0.42);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Gooseneck: rises from the middle of the cap and reaches out over the granite. */
-function paintHandle(ctx, colours) {
-  const grip = (dx, dy, width, colour) => {
+/**
+ * The handle: a moulded grip standing on the cap. Red's is one plain bar, gold's carries two dark
+ * bands, so the sides differ by more than colour.
+ */
+function paintHandle(ctx, team, colours) {
+  const bar = (dx, dy, width, colour, reach = 0.47) => {
     ctx.beginPath();
-    ctx.moveTo(-0.1 + dx, dy);
-    ctx.quadraticCurveTo(0.12 + dx, dy - 0.05, 0.3 + dx, dy);
-    ctx.lineTo(0.76 + dx, dy);
+    ctx.moveTo(-reach + dx, dy);
+    ctx.lineTo(reach + dx, dy);
     ctx.lineCap = 'round';
     ctx.lineWidth = width;
     ctx.strokeStyle = colour;
     ctx.stroke();
   };
-  grip(0.03, 0.06, 0.34, 'rgba(8,14,22,0.4)');
-  grip(0, 0, 0.31, colours.dark);
-  grip(0, 0, 0.23, colours.main);
-  grip(0.02, -0.04, 0.08, colours.light);
+  bar(0.05, 0.1, 0.3, 'rgba(20,8,10,0.38)');
+  bar(0, 0, 0.31, colours.dark);
+  bar(0, -0.015, 0.225, colours.main);
+  bar(0, -0.03, 0.12, colours.light, 0.45);
+  if (team === 'yellow') {
+    ctx.lineCap = 'butt';
+    ctx.lineWidth = 0.075;
+    ctx.strokeStyle = colours.mark;
+    ctx.beginPath();
+    for (const x of [-0.3, 0.3]) { ctx.moveTo(x, -0.115); ctx.lineTo(x, 0.1); }
+    ctx.stroke();
+  }
+  bar(0, -0.05, 0.062, colours.light, 0.43);
+  bar(-0.04, -0.056, 0.036, 'rgba(255,255,255,0.92)', 0.3);
 }
 
+/** The hall's light from the upper left, over granite and cap alike. */
 function paintLight(ctx) {
-  const bevel = ctx.createLinearGradient(-0.7, -0.7, 0.7, 0.7);
-  bevel.addColorStop(0, 'rgba(255,255,255,0.95)');
-  bevel.addColorStop(0.42, 'rgba(255,255,255,0)');
-  bevel.addColorStop(0.6, 'rgba(0,12,24,0)');
-  bevel.addColorStop(1, 'rgba(0,12,24,0.72)');
-  circle(ctx, 0.84);
-  ctx.lineWidth = 0.2;
-  ctx.strokeStyle = bevel;
-  ctx.stroke();
-  const glint = ctx.createRadialGradient(-0.3, -0.36, 0, -0.3, -0.36, 0.5);
-  glint.addColorStop(0, 'rgba(255,255,255,0.4)');
-  glint.addColorStop(1, 'rgba(255,255,255,0)');
-  circle(ctx, 0.9);
-  ctx.fillStyle = glint;
-  ctx.fill();
+  const ring = (radius, width, stops) => {
+    const g = ctx.createLinearGradient(-0.7, -0.7, 0.7, 0.7);
+    for (const [at, colour] of stops) g.addColorStop(at, colour);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.lineWidth = width;
+    ctx.strokeStyle = g;
+    ctx.stroke();
+  };
+  ring(0.85, 0.25, [[0, 'rgba(255,255,255,0.5)'], [0.4, 'rgba(255,255,255,0.04)'], [0.6, 'rgba(8,14,22,0.06)'], [1, 'rgba(8,14,22,0.6)']]);
+  ring(0.95, 0.035, [[0, 'rgba(255,255,255,0.85)'], [0.35, 'rgba(255,255,255,0)'], [1, 'rgba(8,14,22,0.5)']]);
+  ring(CAP - 0.05, 0.055, [[0, 'rgba(255,255,255,0.75)'], [0.38, 'rgba(255,255,255,0)'], [0.62, 'rgba(20,6,8,0)'], [1, 'rgba(20,6,8,0.5)']]);
+  const sheen = ctx.createRadialGradient(-0.26, -0.3, 0, -0.26, -0.3, 0.62);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.36)');
+  sheen.addColorStop(0.5, 'rgba(255,255,255,0.1)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  disc(ctx, CAP, sheen);
 }

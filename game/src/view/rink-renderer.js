@@ -1,3 +1,4 @@
+import { createRandom } from '../core/random.js';
 import { STONE_RADIUS } from '../core/sheet.js';
 import { ArenaLight } from './arena-light.js';
 import { BrushTrail } from './brush-trail.js';
@@ -14,9 +15,9 @@ import { drawStone, stoneScreenRadius } from './stone-art.js';
 import { Sweepers, drawSkipBroom } from './sweepers.js';
 
 const LEAVING_SECONDS = 0.5;       // a stone taken off the sheet fades rather than blinks out
-const OVERVIEW_STONE_RADIUS = 4.5; // px; keeps team marks readable in the strip
+const OVERVIEW_STONE_RADIUS = 3.2; // px; keeps the teams apart on the small map
 
-/** Composes the live rink: the main broadcast view and the whole-sheet strip. */
+/** Composes the live rink: the main broadcast view and the small map of the sheet. */
 export class RinkRenderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -33,7 +34,7 @@ export class RinkRenderer {
     this.ice = new IceSurface();
     this.sweepers = new Sweepers();
     this.impacts = new ImpactEffects();
-    this.motionStreak = makeMotionStreak();
+    this.motionStreaks = { red: makeMotionStreak('red'), yellow: makeMotionStreak('yellow') };
     this.leaving = new Map();
     this.clock = 0;
   }
@@ -49,8 +50,9 @@ export class RinkRenderer {
     this.camera.pixelRatio = dpr;
   }
 
-  addImpact(hit) {
-    const strength = this.impacts.add(hit);
+  addImpact(hit, stones) {
+    const [a, b] = [hit.a, hit.b].map((id) => stones.find((stone) => stone.id === id));
+    const strength = this.impacts.add(hit, Math.atan2(b.y - a.y, b.x - a.x));
     if (strength > 0.3) this.camera.shake(strength * 0.8);
   }
 
@@ -159,18 +161,18 @@ export class RinkRenderer {
     ctx.globalAlpha = 1;
   }
 
-  /** A faint shadow stretched out behind a stone, longer the faster it runs. */
+  /** Thin lines drawn out behind a stone that is really moving, longer the faster it runs. */
   drawMotion(stone) {
     const speed = Math.hypot(stone.vx, stone.vy);
     if (speed < 0.08) return;
     const { ctx, camera } = this;
     const at = camera.toScreen(stone.x, stone.y);
-    const length = (0.15 + Math.min(1.1, speed * 0.42)) * camera.scale;
+    const length = Math.min(1.5, speed * 0.62) * camera.scale;
     const half = STONE_RADIUS * camera.scale;
     ctx.save();
     ctx.translate(at.x, at.y);
     ctx.rotate(Math.atan2(stone.vy, stone.vx));
-    ctx.drawImage(this.motionStreak, -length, -half, length, half * 2);
+    ctx.drawImage(this.motionStreaks[stone.team], -length, -half, length, half * 2);
     ctx.restore();
   }
 
@@ -185,16 +187,16 @@ export class RinkRenderer {
       strip.x + strip.width - inset,
       overview.originX + camera.toSheet(viewport.x + viewport.width, 0).x * overview.scale,
     );
-    const half = Math.min(strip.height / 2, 2.55 * overview.scale) - inset;
+    const half = strip.height / 2 - inset;
     const top = overview.originY - half;
     const bottom = overview.originY + half;
     ctx.beginPath();
     ctx.rect(left, top, right - left, bottom - top);
     ctx.lineJoin = 'miter';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3;
     ctx.strokeStyle = RINK.board;
     ctx.stroke();
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
   }
@@ -210,18 +212,19 @@ export class RinkRenderer {
   }
 }
 
-function makeMotionStreak() {
-  const canvas = makeCanvas(128, 32);
+function makeMotionStreak(team) {
+  const canvas = makeCanvas(256, 64);
   const ctx = canvas.getContext('2d');
-  const along = ctx.createLinearGradient(0, 0, 128, 0);
-  along.addColorStop(0, 'rgba(16,58,88,0)');
-  along.addColorStop(1, 'rgba(16,58,88,0.42)');
-  ctx.fillStyle = along;
-  ctx.beginPath();
-  ctx.moveTo(0, 13);
-  ctx.lineTo(128, 1);
-  ctx.lineTo(128, 31);
-  ctx.lineTo(0, 19);
-  ctx.fill();
+  const random = createRandom(31);
+  for (let i = 0; i < 26; i++) {
+    const y = 4 + random.next() * 56;
+    const from = random.next() * 150;
+    const along = ctx.createLinearGradient(from, 0, 256, 0);
+    const colour = i % 3 ? '255,255,255' : team === 'red' ? '213,42,54' : '196,140,20';
+    along.addColorStop(0, `rgba(${colour},0)`);
+    along.addColorStop(1, `rgba(${colour},${0.3 + random.next() * 0.45})`);
+    ctx.fillStyle = along;
+    ctx.fillRect(from, y, 256 - from, 1 + random.next() * 2);
+  }
   return canvas;
 }

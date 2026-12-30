@@ -1,56 +1,90 @@
 import { SHEET_END, SHEET_START } from '../core/sheet.js';
 
-const VIEW_WIDTH_METRES = 5.1;     // the sheet plus a sliver of side board each side
-const HOUSE_RIGHT_EDGE = 2.9;
-const STONE_SCREEN_FRACTION = 0.4;
+const VIEW_WIDTH_METRES = 4.95;    // the sheet and a sliver of board on each side
+const HOUSE_RIGHT_EDGE = 2.75;
+const STONE_SCREEN_FRACTION = 0.42;
 const LOOK_AHEAD_SECONDS = 0.35;
 const CATCH_UP_RATE = 5;
 const SHAKE_DECAY = 9;
 
-/** The main broadcast camera: slides along the sheet, never zooms or turns. */
+/** How close each shot stands. Zooming is even both ways, so a circle stays a circle. */
+export const ZOOMS = { wide: 1, count: 1.16, hit: 1.5 };
+
+/**
+ * The broadcast camera, always straight overhead: it slides along the sheet and moves closer for
+ * a hit and for the count. It only ever maps sheet metres to pixels and back; no stone, ring or
+ * aim depends on where it stands.
+ */
 export class Camera {
   constructor() {
-    this.viewport = { x: 0, y: 0, width: 1280, height: 540 };
+    this.viewport = { x: 0, y: 0, width: 1280, height: 686 };
     this.pixelRatio = 1;
-    this.subject = null;
+    this.shot = { name: 'wide' };
     this.shakeAmount = 0;
     this.shakeClock = 0;
     this.shakeX = 0;
     this.shakeY = 0;
-    this.left = this.houseLeft;
+    this.settle();
   }
 
-  get scale() { return this.viewport.height / VIEW_WIDTH_METRES; }
-  get lengthInView() { return this.viewport.width / this.scale; }
-  get houseLeft() { return HOUSE_RIGHT_EDGE - this.lengthInView; }
+  get baseScale() { return this.viewport.height / VIEW_WIDTH_METRES; }
+  get scale() { return this.baseScale * this.zoom; }
+  /** The scale this shot will come to rest at: ice is painted for that one and then only copied. */
+  get paintScale() { return this.baseScale * ZOOMS[this.shot.name]; }
+  /** Every resting scale, so the house can be painted ahead for each. */
+  get restingScales() { return Object.values(ZOOMS).map((zoom) => this.baseScale * zoom); }
 
   setViewport({ x, y, width, height }) {
     const old = this.viewport;
     if (old.x === x && old.y === y && old.width === width && old.height === height) return;
     this.viewport = { x, y, width, height };
-    this.left = this.targetLeft();
+    this.settle();
   }
 
-  lookAtHouse(immediate = false) {
-    this.subject = null;
-    if (immediate) this.left = this.houseLeft;
-  }
+  /** The whole width of the sheet, with the house at the right. The view for aiming. */
+  lookAtHouse() { this.shot = { name: 'wide' }; }
 
   /** Tracks this stone object until told otherwise; calling it every frame is fine. */
-  follow(stone) { this.subject = stone; }
+  follow(stone) { this.shot = { name: 'wide', stone }; }
+
+  /** Moves in on the place where a fast stone is about to meet another. */
+  closeOn({ x, y }) { this.shot = { name: 'hit', x: Math.min(-0.2, x + 0.35), y: y * 0.4 }; }
+
+  /** The count: the house a little right of the middle, room for the result at its left. */
+  lookAtCount() { this.shot = { name: 'count' }; }
 
   /** Kick for a hard hit; 1 is about as strong as it should get. */
   shake(amount) { this.shakeAmount = Math.min(1, Math.max(this.shakeAmount, amount)); }
 
-  targetLeft() {
-    if (!this.subject) return this.houseLeft;
-    const lead = Math.max(0, this.subject.vx || 0) * LOOK_AHEAD_SECONDS;
-    const wanted = this.subject.x + lead - this.lengthInView * STONE_SCREEN_FRACTION;
-    return Math.min(this.houseLeft, Math.max(SHEET_START, wanted));
+  target() {
+    const { name, stone, x, y } = this.shot;
+    const zoom = ZOOMS[name];
+    const half = this.viewport.width / (this.baseScale * zoom) / 2;
+    if (name === 'hit') return { x, y, zoom };
+    if (name === 'count') return { x: Math.min(-half * 0.24, HOUSE_RIGHT_EDGE - half), y: 0, zoom };
+    const house = HOUSE_RIGHT_EDGE - half;
+    if (!stone) return { x: house, y: 0, zoom };
+    const lead = Math.max(0, stone.vx || 0) * LOOK_AHEAD_SECONDS;
+    const wanted = stone.x + lead + half * (1 - STONE_SCREEN_FRACTION * 2);
+    return { x: Math.min(house, Math.max(SHEET_START + half, wanted)), y: 0, zoom };
+  }
+
+  settle() {
+    const { x, y, zoom } = this.target();
+    this.centreX = x;
+    this.centreY = y;
+    this.zoom = zoom;
   }
 
   update(dtSeconds) {
-    this.left += (this.targetLeft() - this.left) * (1 - Math.exp(-CATCH_UP_RATE * dtSeconds));
+    const target = this.target();
+    const share = 1 - Math.exp(-CATCH_UP_RATE * dtSeconds);
+    this.centreX += (target.x - this.centreX) * share;
+    this.centreY += (target.y - this.centreY) * share;
+    this.zoom += (target.zoom - this.zoom) * share;
+    // Come to rest exactly, so the painted ice is copied pixel for pixel.
+    if (Math.abs(target.zoom - this.zoom) < 0.003) this.zoom = target.zoom;
+    if (!this.shot.stone && Math.abs(target.x - this.centreX) < 0.004) this.centreX = target.x;
     this.shakeClock += dtSeconds;
     this.shakeAmount *= Math.exp(-SHAKE_DECAY * dtSeconds);
     if (this.shakeAmount < 0.01) this.shakeAmount = 0;
@@ -59,15 +93,15 @@ export class Camera {
   }
 
   /** Screen position of the tee, on a device pixel so ice and stones never slip against each other. */
-  get originX() { return this.snap(this.viewport.x - this.left * this.scale + this.shakeX); }
-  get originY() { return this.snap(this.viewport.y + this.viewport.height / 2 + this.shakeY); }
+  get originX() { return this.snap(this.viewport.x + this.viewport.width / 2 - this.centreX * this.scale + this.shakeX); }
+  get originY() { return this.snap(this.viewport.y + this.viewport.height / 2 - this.centreY * this.scale + this.shakeY); }
   snap(value) { return Math.round(value * this.pixelRatio) / this.pixelRatio; }
 
   toScreen(x, y) { return { x: this.originX + x * this.scale, y: this.originY + y * this.scale }; }
   toSheet(px, py) { return { x: (px - this.originX) / this.scale, y: (py - this.originY) / this.scale }; }
 }
 
-/** The whole sheet, true to shape, centred in a strip. Offers the same mapping as Camera. */
+/** The whole sheet, true to shape, in the small corner map. Offers the same mapping as Camera. */
 export class SheetOverview {
   constructor() { this.setViewport({ x: 0, y: 0, width: 1, height: 1 }); }
 
@@ -79,6 +113,7 @@ export class SheetOverview {
     this.originY = y + height / 2;
   }
 
+  get paintScale() { return this.scale; }
   toScreen(x, y) { return { x: this.originX + x * this.scale, y: this.originY + y * this.scale }; }
   toSheet(px, py) { return { x: (px - this.originX) / this.scale, y: (py - this.originY) / this.scale }; }
 }

@@ -1,28 +1,26 @@
-const HEADER = 84;
-const FOOTER = 76;
-const GAP = 10;
+const HEADER = 60;
+const FOOTER = 54;
 const WIDEST_CARD = 558;
+const MAP = { width: 220, height: 34, left: 18, top: 14 };
 
-/** Splits the window into the main ice, the whole-sheet strip and the bars around them. */
+/** The ice takes everything between two slim bars; the map of the sheet sits in its corner. */
 export function layoutStage(width, height) {
-  const free = height - HEADER - FOOTER;
-  const overviewHeight = Math.round(Math.min(free * 0.2, ((width - 40) * 5) / 44));
   return {
-    mainView: { x: 0, y: HEADER, width, height: free - overviewHeight - GAP * 2 },
-    overview: { x: 20, y: height - FOOTER - overviewHeight - GAP, width: width - 40, height: overviewHeight },
+    mainView: { x: 0, y: HEADER, width, height: height - HEADER - FOOTER },
+    overview: { x: MAP.left, y: HEADER + MAP.top, width: MAP.width, height: MAP.height },
   };
 }
 
-/** Hands the canvas layout to the page, so cues, strip frame and card line up with the ice. */
+/** Hands the canvas layout to the page, so panels, map frame and card line up with the ice. */
 export function placeInterface({ mainView, overview }, houseLeft) {
   const root = document.documentElement.style;
   root.setProperty('--ice-top', `${mainView.y}px`);
-  root.setProperty('--ice-bottom', `${mainView.y + mainView.height - 8}px`);
+  root.setProperty('--ice-bottom', `${mainView.y + mainView.height}px`);
   root.setProperty('--card-width', `${Math.max(330, Math.min(WIDEST_CARD, houseLeft - 50))}px`);
   root.setProperty('--card-height', `${mainView.height - 12}px`);
-  const strip = document.getElementById('sheet-strip').style;
+  const map = document.getElementById('sheet-map').style;
   for (const [side, value] of [['left', overview.x], ['top', overview.y], ['width', overview.width], ['height', overview.height]]) {
-    strip[side] = `${value}px`;
+    map[side] = `${value}px`;
   }
 }
 

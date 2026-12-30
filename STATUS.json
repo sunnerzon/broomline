@@ -1,16 +1,15 @@
 {
-  "phase": "Two-stone challenge in, routes calibrated on the real physics",
+  "phase": "R2 broadcast look on the same rules, physics and challenges",
   "done": [
-    "Interface to design/final and design/championship",
-    "Level closest stones blank the end; a level second stone does not count",
-    "Polish is drawn from the real ice grid; guides and the rival only read it",
-    "Four challenges, each with two different ways named on the ice",
-    "Make Your Own Line: red sweeps a lane, gold really answers, the last stone uses it",
-    "Same throw, fresh ice: a button repeats the last stone without the polish",
-    "Bluer lanes, warm guides, quieter boards, larger status text",
-    "Four new screenshots; 2 and 3 are the same throw on polished and fresh ice"
+    "Slim top and bottom bars: the ice takes 686 of 800 px; end, score and hammer read at a glance",
+    "Camera overhead: whole sheet width, moves in for a hard hit and for the count, scales evenly",
+    "New ice grain, granite stones, sweepers with real poses and soft shadows, all drawn by code",
+    "Polish shine comes from the real grid; forecasts end at a hit; ice powder only at real contacts",
+    "Same throw can be repeated on fresh and on polished ice, with a large result plate",
+    "Four challenges with two routes each; quick and club matches unchanged",
+    "Four new screenshots, each a frame of a real shot"
   ],
   "current": "Waiting for review",
   "blockers": [],
-  "tests": "Rules 10/10, ice 6/6, routes 6/6, matches 4/4; 8 browser scenarios pass without errors"
+  "tests": "Headless 26/26; 9 browser scenarios pass; same throw: red 0.14 m on polish, 0.62 m on fresh, gold 0.58 m"
 }

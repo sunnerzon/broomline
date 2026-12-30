@@ -1,7 +1,7 @@
 import { SIDE_LINE } from '../core/sheet.js';
 import { makeCanvas } from './palette.js';
 
-const SHADE = '10,52,84';
+const SHADE = '20,42,70';
 const LEFT_SHARE = 0.4;  // of the picture's width
 const RIGHT_SHARE = 0.16;
 
@@ -9,7 +9,7 @@ const RIGHT_SHARE = 0.16;
 export function paintHallLight(ctx, from, to) {
   for (const side of [-1, 1]) {
     const shade = ctx.createLinearGradient(0, side * SIDE_LINE, 0, side * 0.85);
-    shade.addColorStop(0, `rgba(${SHADE},0.22)`);
+    shade.addColorStop(0, `rgba(${SHADE},0.14)`);
     shade.addColorStop(1, `rgba(${SHADE},0)`);
     ctx.fillStyle = shade;
     ctx.fillRect(from, side < 0 ? -SIDE_LINE : 0.85, to - from, SIDE_LINE - 0.85);
@@ -32,8 +32,8 @@ export class ArenaLight {
     const key = `${width}x${height}@${dpr}`;
     if (this.key !== key) {
       this.key = key;
-      this.left = paintEnd(width * LEFT_SHARE * dpr, height * dpr, 0.2, true);
-      this.right = paintEnd(width * RIGHT_SHARE * dpr, height * dpr, 0.12, false);
+      this.left = paintEnd(width * LEFT_SHARE * dpr, height * dpr, 0.1, true);
+      this.right = paintEnd(width * RIGHT_SHARE * dpr, height * dpr, 0.06, false);
     }
     ctx.drawImage(this.left, x, y, this.left.width / dpr, this.left.height / dpr);
     const rightX = Math.round((x + width) * dpr) / dpr - this.right.width / dpr;

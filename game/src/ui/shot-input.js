@@ -58,6 +58,7 @@ export class ShotInput {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const { code } = event;
     if (code === 'KeyM' && !event.repeat) this.handlers.sound(); // sound is not part of the shot
+    if (code === 'KeyN' && !event.repeat) this.handlers.map();
     if (this.handlers.isBlocked()) return;
     if (code === 'Space' || code.startsWith('Arrow')) event.preventDefault();
     this.handlers.gesture();

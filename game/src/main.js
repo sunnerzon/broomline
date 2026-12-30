@@ -2,44 +2,52 @@ import { PLAYER, Session } from './play/session.js';
 import { RinkAudio } from './audio/rink-audio.js';
 import { RinkRenderer } from './view/rink-renderer.js';
 import { Card } from './ui/card.js';
+import { ShotDirector } from './view/shot-director.js';
 import { IceCue } from './ui/ice-cue.js';
-import { Scoreboard } from './ui/scoreboard.js';
+import { ResultBanner } from './ui/result-banner.js';
+import { Scoreboard, endLabel } from './ui/scoreboard.js';
 import { ShotControls } from './ui/shot-controls.js';
 import { ShotInput } from './ui/shot-input.js';
 import { centreCard, layoutStage, placeInterface } from './ui/stage-layout.js';
 import { bindPicker, pickerCard } from './ui/challenge-picker.js';
 import { CHALLENGES } from './play/challenges.js';
+import { callForWeight } from './play/delivery.js';
 import { CUES, challengeCard, choicesFor, comparisonCard, endCard, finalCard, openingCard, phaseName } from './ui/messages.js';
 import { setText } from './ui/set-text.js';
 import { RING_RADII } from './core/sheet.js';
 
 const canvas = document.getElementById('rink');
-const stripStatus = document.getElementById('strip-status');
+const sheetMap = document.getElementById('sheet-map');
 const banner = document.getElementById('challenge-banner');
 const renderer = new RinkRenderer(canvas);
 const audio = new RinkAudio();
 const card = new Card(document.getElementById('card'));
 const cue = new IceCue();
+const director = new ShotDirector();
+const resultBanner = new ResultBanner();
 const scoreboard = new Scoreboard();
+
+const MAP_UNTIL = -8; // metres: by then the stone is in the wide view of the house
 
 let stage;
 let counting = [];
 let reportDelay = null;
 let cueHold = 0;
+let mapPinned = false;
 
 const session = new Session({
   matchBegan() { cueHold = 0; },
   turnBegan() { counting = []; },
   rivalCalled(plan) { announce(CUES.rivalCall(plan), Infinity); },
   stoneReleased(team) {
-    if (session.comparison) announce(CUES.sameThrow, Infinity);
-    else if (team === PLAYER) announce(CUES.slide(session.match.isFinalStone), Infinity);
+    if (session.comparison) announce(CUES.sameThrow(session.comparison.ice), Infinity);
+    else if (team === PLAYER) announce(CUES.slide(session.match.isFinalStone, shotName()), Infinity);
     audio.release();
     renderer.trail.fade(0.8);
   },
   stonesTouched(contact) {
     audio.hit(contact.force);
-    renderer.addImpact(contact);
+    renderer.addImpact(contact, session.match.world.stones);
   },
   stonesRested() { cueHold = 0; },
   guardRestored() { announce(CUES.guardRestored, 3.5); },
@@ -49,11 +57,17 @@ const session = new Session({
   },
   endScored(result) {
     counting = result.counting;
-    announce(session.challenge ? CUES.lastStone(session.match) : CUES.counting, Infinity);
+    announce(CUES.counting, Infinity);
     audio.endBell();
     reportDelay = 1.8; // let the count be seen on the ice first
   },
 }, seedFromPage());
+
+/** A hard throw goes by its weight's name; anything softer on the last stone is a draw. */
+function shotName() {
+  const name = callForWeight(session.delivery.weight);
+  return ['Hack weight', 'Take-out', 'Peel'].includes(name) ? name : 'Draw';
+}
 
 /** Shows a message for a while; afterwards the cue returns to whose turn it is. */
 function announce(message, seconds) {
@@ -119,14 +133,15 @@ function showChallengeResult() {
   const forward = next && { name: 'Next challenge', detail: next.name, run: () => setOutChallenge(next.id) };
   const actions = !challengeSolved ? [retry, { ...list, wide: true, run: () => openPicker(challenge.id) }]
     : forward ? [forward, retry, list] : [list, { ...retry, wide: true }];
-  if (session.canCompare) actions.push({ name: 'Same throw, fresh ice', wide: true, run: compareOnFreshIce });
+  const otherIce = comparison?.ice === 'fresh' ? 'polished' : 'fresh';
+  if (comparison || session.canCompare) actions.push({ name: `Same throw, ${otherIce} ice`, wide: true, run: () => throwAgain(otherIce) });
   openCard(comparison ? comparisonCard(match, comparison) : challengeCard(match, challenge, challengeSolved, progress, CHALLENGES.length), actions);
 }
 
-function compareOnFreshIce() {
+function throwAgain(ice) {
   renderer.trail.clear();
   counting = [];
-  session.compareOnFreshIce();
+  session.throwAgain(ice);
 }
 
 function returnToMatch() {
@@ -167,12 +182,14 @@ const flipTurn = () => {
   audio.turnFlip();
 };
 const toggleSound = () => audio.setMuted(!audio.muted);
+const toggleMap = () => { mapPinned = !mapPinned; };
 
 const controls = new ShotControls({
   onTurn: flipTurn,
   onDeliver: () => session.deliver(),
   onSweep: setSweep,
   onSound: toggleSound,
+  onMap: toggleMap,
 });
 
 const input = new ShotInput(canvas, renderer.camera, {
@@ -189,13 +206,15 @@ const input = new ShotInput(canvas, renderer.camera, {
   deliver: () => session.deliver(),
   sweep: setSweep,
   sound: toggleSound,
+  map: toggleMap,
 });
 
 function resize() {
   stage = layoutStage(innerWidth, innerHeight);
   renderer.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1));
   renderer.camera.setViewport(stage.mainView);
-  renderer.camera.lookAtHouse(true);
+  renderer.camera.lookAtHouse();
+  renderer.camera.settle();
   placeInterface(stage, renderer.camera.toScreen(-RING_RADII.twelve, 0).x);
   if (card.isOpen) centreCard(card.element, stage);
 }
@@ -209,17 +228,24 @@ function recordTrail(dt) {
   renderer.trail.addPass(delivered.x + Math.cos(heading) * 0.42, delivered.y + Math.sin(heading) * 0.42, heading, dt);
 }
 
-function moveCamera() {
+function moveCamera(dt) {
+  const { stones, delivered } = session.match.world;
+  director.direct(renderer.camera, { stones, delivered, sliding: session.isSliding, counted: counting.length > 0 || Boolean(session.match.result), cardOpen: card.isOpen }, dt);
+}
+
+/** The map helps to aim and to follow a stone that is still far from the house. */
+function mapShown() {
+  if (card.isOpen || session.match.result) return false;
   const { delivered } = session.match.world;
-  if (session.isSliding && delivered?.inPlay) renderer.camera.follow(delivered);
-  else renderer.camera.lookAtHouse();
+  return mapPinned || session.canAim || (session.isSliding && delivered?.x < MAP_UNTIL);
 }
 
 function viewState() {
   const { match, delivery } = session;
   const aiming = session.canAim;
   return {
-    ...stage,
+    mainView: stage.mainView,
+    overview: mapShown() ? stage.overview : null,
     ice: match.world.ice,
     stones: match.world.stones,
     deliveredId: match.world.delivered?.id ?? null,
@@ -227,7 +253,7 @@ function viewState() {
     sweepTeam: session.slidingTeam,
     showSweepers: session.isSliding && Boolean(match.world.delivered?.inPlay),
     aim: aiming && !card.isOpen ? { path: delivery.aimGuide(match.world.ice), broom: { x: 0, y: delivery.broomY }, team: PLAYER, turn: delivery.turn } : null,
-    projected: session.projected,
+    projected: match.world.delivered?.touched ? null : session.projected, // a hit ends the forecast at once
     counting,
     measureFrom: counting.length > 0,
   };
@@ -242,7 +268,6 @@ function updateInterface(dt) {
   const choosing = (session.isOpening || session.challenge) && canAim && !cardOpen;
   if (choosing) cue.offer(...choicesFor(match, session.challenge));
   cue.update({
-    hidden: cardOpen,
     showDecision: choosing,
     stones: match.world.stones,
     camera: renderer.camera,
@@ -250,12 +275,18 @@ function updateInterface(dt) {
   const previewing = cardOpen && session.challenge && match.phase === 'ready';
   banner.hidden = !previewing;
   if (previewing) setText(banner, `${session.challenge.name} • ${session.challenge.goal}`);
-  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.challenge, comparing: Boolean(session.comparison), cardOpen, playerThrows: match.throwing === PLAYER });
-  scoreboard.update(match, phase, session.challenge?.goal);
-  setText(stripStatus, session.isSliding ? `Live ${session.slidingTeam === PLAYER ? 'red' : 'gold'}` : previewing ? 'Preview' : match.phase === 'ready' ? 'House' : 'End scored');
+  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.challenge, comparing: session.comparison?.ice, cardOpen, playerThrows: match.throwing === PLAYER });
+  scoreboard.update(match, phase, { full: mapPinned && !cardOpen && !match.result });
+  sheetMap.hidden = !mapShown();
+  resultBanner.update(match, {
+    visible: Boolean(match.result) && !cardOpen,
+    heading: session.comparison ? 'Same throw' : session.challenge ? 'Last stone' : endLabel(match),
+    tellIce: Boolean(session.challenge),
+  });
   controls.update({
     aiming: canAim && !cardOpen,
     sliding: session.isSliding,
+    rivalTurn: !match.result && !session.comparison && match.throwing !== PLAYER,
     delivery: session.delivery,
     energy: match.crew.energy,
     sweepState,
@@ -276,7 +307,7 @@ function frame(now) {
     }
   }
   if (session.isSliding) recordTrail(dt);
-  moveCamera();
+  moveCamera(dt);
   const { match } = session;
   renderer.draw(viewState(), dt);
   const fastest = match.world.stones.reduce((top, s) => Math.max(top, s.moving ? Math.hypot(s.vx, s.vy) : 0), 0);
