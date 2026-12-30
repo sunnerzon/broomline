@@ -124,14 +124,14 @@ export function challengeCard(match, challenge, solved, progress, total) {
 }
 
 /** The same throw on both kinds of ice, each with the count it really led to. */
-export function comparisonCard(match, { results: { polished, fresh } }) {
-  const same = polished.team === fresh.team && polished.points === fresh.points;
+export function comparisonCard({ polished, fresh }) {
+  const same = polished.result.team === fresh.result.team && polished.result.points === fresh.result.points;
   return {
     label: 'The same throw on two kinds of ice',
     body: `<p class="eyebrow">Same throw, two kinds of ice</p>
       <h1>${same ? 'Same count' : 'The ice decided'}</h1>
-      <div class="option"><b>Polished</b><span class="${polished.team ?? ''}">${resultName(polished)}</span></div>
-      <div class="option"><b>Fresh</b><span class="${fresh.team ?? ''}">${resultName(fresh)}</span></div>
+      <div class="option"><b>Polished</b><span class="${polished.result.team ?? ''}">${resultName(polished.result)}</span></div>
+      <div class="option"><b>Fresh</b><span class="${fresh.result.team ?? ''}">${resultName(fresh.result)}</span></div>
       <p>Same stones, broom, weight, turn and sweeping. Only the polish is gone.</p>`,
   };
 }

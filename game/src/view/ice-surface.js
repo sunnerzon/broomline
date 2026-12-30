@@ -16,7 +16,9 @@ const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
 
 /** Ice, paint and boards, painted once into tiles along the sheet and then only copied. */
 export class IceSurface {
-  constructor() {
+  /** `lettered: false` leaves the painted names off, for views too narrow to show them whole. */
+  constructor({ lettered = true } = {}) {
+    this.lettered = lettered;
     this.pebble = makePebble();
     this.scuffs = makeScuffs();
     this.lamps = makeLampReflections();
@@ -102,7 +104,7 @@ export class IceSurface {
     paintBareIce(ctx, from, to);
     paintHouse(ctx, 0, hairline);
     paintHouse(ctx, NEAR_TEE, hairline);
-    if (detailed) paintIceWordmarks(ctx);
+    if (detailed && this.lettered) paintIceWordmarks(ctx);
     paintLines(ctx, hairline);
     if (detailed) {
       this.paintPebble(ctx, canvas, from * pixelsPerMetre);
@@ -209,6 +211,11 @@ function paintIceWordmarks(ctx) {
     text(ctx, 'EVERY SWEEP COUNTS', x, 1.12, 0.2, RINK.ringBlue);
     ctx.globalAlpha = 1;
   }
+  // The club's own mark lies on the open ice short of the house, where every last stone comes past.
+  ctx.globalAlpha = 0.5;
+  text(ctx, 'LAST ROCK CLUB', -4.15, 1.42, 0.3, RINK.navy);
+  text(ctx, 'NIGHT FINAL', -4.15, 1.78, 0.2, RINK.hogRed);
+  ctx.globalAlpha = 1;
 }
 
 function paintBoards(ctx, hairline) {

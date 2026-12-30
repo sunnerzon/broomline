@@ -7,10 +7,12 @@ import { IceSpray } from './ice-spray.js';
 import { IceSurface } from './ice-surface.js';
 import { ImpactEffects } from './impact-effects.js';
 import { RINK, makeCanvas } from './palette.js';
+import { drawOutlook, drawStruckPath } from './outlook-guides.js';
 import { PolishLayer } from './polish-layer.js';
 import {
   drawActiveRing, drawAimPath, drawAimThread, drawCountingHalo, drawForecast, drawMeasure, drawProjectedStop,
 } from './shot-guides.js';
+import { SideBySide } from './side-by-side.js';
 import { drawStone, stoneScreenRadius } from './stone-art.js';
 import { Sweepers, drawSkipBroom } from './sweepers.js';
 
@@ -36,6 +38,7 @@ export class RinkRenderer {
     this.impacts = new ImpactEffects();
     this.motionStreaks = { red: makeMotionStreak('red'), yellow: makeMotionStreak('yellow') };
     this.leaving = new Map();
+    this.sideBySide = new SideBySide();
     this.clock = 0;
   }
 
@@ -50,8 +53,10 @@ export class RinkRenderer {
     this.camera.pixelRatio = dpr;
   }
 
+  /** Powder and a kick at a real contact. A stone the match has already taken off gives no angle, so nothing is drawn. */
   addImpact(hit, stones) {
     const [a, b] = [hit.a, hit.b].map((id) => stones.find((stone) => stone.id === id));
+    if (!a || !b) return;
     const strength = this.impacts.add(hit, Math.atan2(b.y - a.y, b.x - a.x));
     if (strength > 0.3) this.camera.shake(strength * 0.8);
   }
@@ -76,6 +81,10 @@ export class RinkRenderer {
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
+    if (this.sideBySide.runs) {
+      this.sideBySide.draw(ctx, state.mainView, this.dpr);
+      return;
+    }
     this.within(state.mainView, () => this.drawMain(state));
     if (state.overview) {
       this.overview.setViewport(state.overview);
@@ -108,10 +117,13 @@ export class RinkRenderer {
     }
     if (state.aim) drawAimPath(ctx, camera, state.aim.path);
     const running = state.stones.find((s) => s.id === state.deliveredId && s.inPlay);
-    if (state.projected) {
+    if (state.outlook && running) drawOutlook(ctx, camera, running, state.outlook);
+    else if (state.projected) {
       if (running) drawForecast(ctx, camera, running, state.projected.path);
       drawProjectedStop(ctx, camera, state.projected, clock);
     }
+
+    for (const run of state.struck) drawStruckPath(ctx, camera, run);
 
     const radius = stoneScreenRadius(camera.scale);
     for (const stone of state.stones) if (stone.moving && stone.inPlay) this.drawMotion(stone);

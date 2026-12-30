@@ -1,15 +1,15 @@
 {
-  "phase": "R2 broadcast look on the same rules, physics and challenges",
+  "phase": "Round 9: two landings on the last stone, side-by-side same throw, two technical fixes",
   "done": [
-    "Slim top and bottom bars: the ice takes 686 of 800 px; end, score and hammer read at a glance",
-    "Camera overhead: whole sheet width, moves in for a hard hit and for the count, scales evenly",
-    "New ice grain, granite stones, sweepers with real poses and soft shadows, all drawn by code",
-    "Polish shine comes from the real grid; forecasts end at a hit; ice powder only at real contacts",
-    "Same throw can be repeated on fresh and on polished ice, with a large result plate",
-    "Four challenges with two routes each; quick and club matches unchanged",
-    "Four new screenshots, each a frame of a real shot"
+    "A contact with a stone already taken off the sheet is no longer drawn; it used to throw an error",
+    "Browser test stops at fixed named functions; no source builds code from text",
+    "Last stone shows both landings, swept or left, with count and score, while sweeping still decides",
+    "Same throw opens side by side from the result card, each half from its own real run",
+    "Struck stones show where they stood and how they went; camera follows on to the next hit",
+    "LAST ROCK CLUB / NIGHT FINAL painted on the ice",
+    "Three new screenshots replace four, each a frame of the running game"
   ],
   "current": "Waiting for review",
   "blockers": [],
-  "tests": "Headless 26/26; 9 browser scenarios pass; same throw: red 0.14 m on polish, 0.62 m on fresh, gold 0.58 m"
+  "tests": "Headless 31/31; 11 browser scenarios pass; same throw: red 0.14 m on polish, 0.62 m on fresh, gold 0.58 m"
 }

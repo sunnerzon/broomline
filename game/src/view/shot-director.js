@@ -31,7 +31,7 @@ export class ShotDirector {
 
 /** The first stone straight ahead of a fast one, near enough to be met within a moment. */
 function stoneAboutToBeHit(delivered, stones) {
-  if (!delivered?.moving || delivered.touched) return null;
+  if (!delivered?.moving) return null; // after a first hit it may well be on its way to the next
   const speed = Math.hypot(delivered.vx, delivered.vy);
   if (speed < TAKE_OUT_SPEED) return null;
   const ahead = (stone) => ((stone.x - delivered.x) * delivered.vx + (stone.y - delivered.y) * delivered.vy) / speed;

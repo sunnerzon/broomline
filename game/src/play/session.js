@@ -5,8 +5,10 @@ import { createRandom } from '../core/random.js';
 import { Delivery, withHandError } from './delivery.js';
 import { ChallengeProgress, findChallenge, setUpChallenge } from './challenges.js';
 import { Match } from './match.js';
-import { beforeLastThrow } from './same-throw.js';
+import { beforeLastThrow, recordRun } from './same-throw.js';
 import { SKILL, planShot, releaseForSweepers, rivalWantsSweep } from './skip-ai.js';
+import { StonePaths } from './stone-paths.js';
+import { sweepOutlook } from './sweep-outlook.js';
 
 export const PLAYER = 'red';
 const SLIDE_RATE = 2.4;       // sheet seconds per real second, so a 25 s draw takes about 11
@@ -29,6 +31,7 @@ export class Session {
     this.progress = new ChallengeProgress();
     this.paused = null;
     this.challengeRandom = null;
+    this.paths = new StonePaths();
     this.startLastStone();
   }
 
@@ -59,11 +62,17 @@ export class Session {
    * or on 'fresh' ice without any polish. Everything else is the same both times.
    */
   throwAgain(ice) {
-    this.comparison ??= { lastThrow: this.match.lastThrow, results: { polished: this.match.result } };
+    this.comparison ??= { lastThrow: this.match.lastThrow, runs: { polished: recordRun(this.match, this.paths.of(this.match.lastThrownId)) } };
     const { lastThrow } = this.comparison;
     this.comparison.ice = ice;
     this.match = beforeLastThrow(lastThrow, ice === 'polished' ? lastThrow.ice : null);
     this.release(lastThrow.shot);
+  }
+
+  /** The same throw as it ended on both kinds of ice, once both have been played. */
+  get bothRuns() {
+    const { polished, fresh } = this.comparison?.runs ?? {};
+    return polished && fresh ? { polished, fresh } : null;
   }
 
   /** Worth comparing only when the last stone really ran on older polish. */
@@ -81,6 +90,7 @@ export class Session {
     this.paused = null;
     this.challenge = null;
     this.comparison = null;
+    this.paths.clear();
     this.isOpening = isOpening;
     this.match = match;
     this.events.matchBegan();
@@ -89,6 +99,7 @@ export class Session {
   begin(match) {
     this.match = match;
     this.comparison = null;
+    this.paths.clear();
     this.challengeRandom = this.challenge ? createRandom(CHALLENGE_SEED) : null;
     this.events.matchBegan();
     this.beginTurn();
@@ -97,6 +108,7 @@ export class Session {
   continueToNextEnd() {
     this.isOpening = false;
     this.match.nextEnd();
+    this.paths.clear();
     this.events.iceDressed();
     this.beginTurn();
   }
@@ -104,6 +116,7 @@ export class Session {
   beginTurn() {
     this.delivery.reset();
     this.projected = null;
+    this.outlook = null;
     this.plan = null;
     this.clock = 0;
     this.thinking = this.match.throwing === PLAYER ? null : planShot(this.match, this.rivalRandom);
@@ -138,6 +151,7 @@ export class Session {
   release(shot) {
     this.slidingTeam = this.match.throwing;
     this.match.deliver(shot);
+    this.paths.clear();
     this.owedTime = 0;
     this.projectionClock = 0;
     this.rivalSweeps = false;
@@ -169,7 +183,9 @@ export class Session {
       this.owedTime -= STEP;
       this.projectionClock -= STEP;
       if (this.projectionClock <= 0) this.readStone();
+      const { delivered, stones } = this.match.world; // the match clears its table as it finishes
       const outcome = this.match.step(this.wantsSweep());
+      this.paths.note(stones, delivered);
       for (const contact of this.match.world.contacts) this.events.stonesTouched(contact);
       if (outcome) this.finish(outcome);
     }
@@ -180,21 +196,23 @@ export class Session {
     return this.slidingTeam === PLAYER ? this.sweepRequested : this.rivalSweeps;
   }
 
-  /** The skip's eye: where the stone will stop from here, and whether the rival should sweep. */
+  /** The skip's eye: where the stone will stop from here, what sweeping would change, and whether the rival should sweep. */
   readStone() {
     this.projectionClock = PROJECTION_EVERY * SLIDE_RATE;
     const { world } = this.match;
     const stone = world.delivered;
     const readable = stone?.moving && !stone.touched && stone.x > RELEASE_LINE;
     this.projected = readable ? { ...projectStop(world.ice, stone, undefined, 40), team: stone.team } : null;
+    this.outlook = readable && this.slidingTeam === PLAYER && !this.comparison ? sweepOutlook(this.match) : null;
     this.rivalSweeps = Boolean(readable && this.slidingTeam !== PLAYER && rivalWantsSweep(world.ice, stone, this.plan));
   }
 
   finish({ violated, result }) {
     this.events.stonesRested();
     this.projected = null;
+    this.outlook = null;
     if (violated) this.events.guardRestored(this.slidingTeam);
-    if (result && this.comparison) this.comparison.results[this.comparison.ice] = result;
+    if (result && this.comparison) this.comparison.runs[this.comparison.ice] = recordRun(this.match, this.paths.of(this.match.lastThrownId));
     else if (result && this.challenge) this.challengeSolved = this.progress.record(this.challenge, this.match);
     if (result) this.events.endScored(result);
     else this.beginTurn();

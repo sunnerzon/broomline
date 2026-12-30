@@ -1,5 +1,5 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
-// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|pictures|match> [screenshot directory]
+// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|picture-cover|picture-compare|picture-hit|match> [screenshot directory]
 // Playwright is a test-only dependency: ordinary Node module resolution finds the trusted, already
 // installed official package by its fixed name, and no environment value of this script picks a program
 // to load. It is never part of the running game or of what main.ts hands in.
@@ -18,7 +18,8 @@ const OPENING_SHOTS = {
   miss: { weight: 0.48, broomY: 0, turn: 1 },
   'sweep-late': { weight: 0.31, broomY: -1.4, turn: 1, sweepFrom: -13 },
 };
-const COVER_SHOT = { weight: 0.36, broomY: -1.5, turn: 1, sweepFrom: -9, pictureAt: -1.75 };
+const COVER_SHOT = { weight: 0.38, broomY: -1.5, turn: 1, sweepFrom: -7, pictureAt: -3.4 };
+const HIT_SHOT = { weight: 0.88, broomY: -0.76, turn: 1 };
 
 const [scenario = 'draw', shotsDirectory = null] = process.argv.slice(2);
 const server = createServer(async (request, response) => {
@@ -36,12 +37,21 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 // Lets a test stop the page between two frames, to photograph exactly the one it is waiting for.
+// The moments worth stopping for are these fixed functions; a test only names one and gives its number.
 await page.addInitScript(() => {
+  globalThis.moments = {
+    stonePast: (x) => globalThis.broomline.session.match.world.delivered?.x > x,
+    thirdStoneStruck: (metres) => {
+      const third = globalThis.broomline.session.paths.struck[2]?.points;
+      return Boolean(third) && Math.hypot(third.at(-1).x - third[0].x, third.at(-1).y - third[0].y) > metres;
+    },
+  };
   const next = globalThis.requestAnimationFrame.bind(globalThis);
   globalThis.requestAnimationFrame = (draw) => next(function tick(now) {
     if (globalThis.holdWhen?.()) { globalThis.held = true; next(tick); } else draw(now);
   });
 });
+page.setDefaultTimeout(10000); // a button that is not there should fail soon
 const problems = [];
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push(m.text()); });
 page.on('pageerror', (e) => problems.push(String(e)));
@@ -191,6 +201,7 @@ async function playChallenges() {
   await page.keyboard.press('Enter');
   assert.equal(await playOne({ weight: 0.43, broomY: -1.4, turn: 1 }, 'read'), 'Solved');
   assert.equal(await compareOnFreshIce('read-fresh'), 'The ice decided');
+  await openSideBySide('read-side-by-side');
   await page.getByRole('button', { name: 'Next challenge' }).click();
   assert.equal(await playOne({ weight: 0.74, broomY: 1.33, turn: -1 }, 'double'), 'Solved');
   assert.equal(await page.getByRole('button', { name: 'Same throw' }).count(), 0);
@@ -260,41 +271,63 @@ async function playOwnLine() {
   console.log('own line: both lanes solved by hand, both lost on fresh ice, retry starts clean');
 }
 
-/** Photographs the first frame on which `condition` holds, as it was drawn, then lets the game run on. */
-async function shootFrame(name, condition) {
-  await page.evaluate((test) => { globalThis.held = false; globalThis.holdWhen = new Function(`return ${test}`); }, condition);
+/** Photographs the first frame on which the named moment has come, as it was drawn, then lets the game run on. */
+async function shootFrame(name, moment, number) {
+  await page.evaluate(([wanted, value]) => { globalThis.held = false; globalThis.holdWhen = () => globalThis.moments[wanted](value); }, [moment, number]);
   await until('held === true');
   await shoot(name);
   await page.evaluate(() => { globalThis.holdWhen = null; });
 }
 
-/** The four pictures in screenshots/, each a frame of a real shot played by mouse and keyboard. */
-async function takePictures() {
-  const delivered = 'broomline.session.match.world.delivered';
-  await throwStone(COVER_SHOT);
-  await until(`${delivered}?.x > ${COVER_SHOT.sweepFrom}`);
-  await page.keyboard.down('Space');
-  await shootFrame('1-sweeping-the-last-stone', `${delivered}?.x > ${COVER_SHOT.pictureAt}`);
-  await page.keyboard.up('Space');
-  await until("document.getElementById('card').open");
+/** The pictures in screenshots/, each a frame of a real shot played by mouse and keyboard. */
+const PICTURES = { 'picture-cover': takeCover, 'picture-compare': takeComparison, 'picture-hit': takeHit };
 
+async function takeCover() {
+  await throwStone(COVER_SHOT);
+  await until(`broomline.session.match.world.delivered?.x > ${COVER_SHOT.sweepFrom}`);
+  await page.keyboard.down('Space');
+  await shootFrame('1-sweep-or-lose', 'stonePast', COVER_SHOT.pictureAt);
+  const { swept, left } = await read('broomline.session.outlook');
+  assert.equal(await page.locator('#big-score').textContent(), '1:2', 'the live score never runs ahead');
+  await until("document.getElementById('card').open");
+  await page.keyboard.up('Space');
+  const played = await matchFacts();
+  assert.deepEqual([played.result, played.score], [swept.result, swept.score], 'swept to the end, it counts what the picture says');
+  console.log('cover', JSON.stringify({ swept: [swept.x, swept.y, swept.score], left: [left.x, left.y, left.score] }));
+}
+
+async function takeComparison() {
   await openChallenge('read-the-ice');
   await throwStone({ weight: 0.43, broomY: -1.4, turn: 1 });
   await until("document.getElementById('card').open");
-  const settled = "broomline.session.match.result && broomline.renderer.camera.zoom > 1.159 && !document.getElementById('card').open && broomline.renderer.camera.centreX === broomline.renderer.camera.target().x";
-  for (const [ice, name] of [['fresh', '3-same-throw-fresh-ice'], ['polished', '2-same-throw-polished-ice']]) {
-    await page.getByRole('button', { name: `Same throw, ${ice} ice` }).click();
-    await shootFrame(name, settled);
-    const { result, score } = await matchFacts();
-    console.log(name, JSON.stringify({ score, team: result.team, points: result.points, hammer: await page.locator('#hammer-name').textContent(), measured: await page.locator('#result-banner em').textContent() }));
-    await until("document.getElementById('card').open");
-  }
+  await compareOnFreshIce('fresh');
+  await openSideBySide('2-same-throw-two-kinds-of-ice');
+}
 
+async function takeHit() {
   await openChallenge('double-for-the-win');
-  await throwStone({ weight: 0.77, broomY: 0.01, turn: 1 });
-  await shootFrame('4-double-for-the-win', 'broomline.renderer.impacts.chips.some((chip) => chip.age > 0.17)');
+  await throwStone(HIT_SHOT);
+  await shootFrame('3-last-stone-hits', 'thirdStoneStruck', 0.15);
   await until("document.getElementById('card').open");
-  console.log('4-double-for-the-win', JSON.stringify((await matchFacts()).result));
+  console.log('hit', JSON.stringify((await matchFacts()).result));
+}
+
+/** Opens the comparison from the result card, checks what each half says against the runs, and comes back. */
+async function openSideBySide(name) {
+  await page.getByRole('button', { name: 'See both side by side' }).click();
+  await page.waitForTimeout(400);
+  await shoot(name);
+  const runs = await read('Object.entries(broomline.session.bothRuns).map(([ice, { result, nearest, score, hammer }]) => ({ ice, result, nearest, score, hammer }))');
+  const names = { red: 'Red', yellow: 'Gold' };
+  for (const { ice, result, nearest, score, hammer } of runs) {
+    const said = await page.locator(`#same-throw [data-ice="${ice}"]`).textContent();
+    for (const words of [`${names[result.team]} +${result.points}`, `Red ${nearest.red.toFixed(2)} m`, `Gold ${nearest.yellow.toFixed(2)} m`, `${score.red}:${score.yellow}`, `Hammer ${names[hammer]}`]) {
+      assert.ok(said.includes(words), `${ice}: ${words}`);
+    }
+    console.log('side by side', ice, said.replace(/\s+/g, ' ').trim());
+  }
+  await page.keyboard.press('Enter');
+  await until("document.getElementById('card').open && !document.getElementById('same-throw').open");
 }
 
 async function openChallenge(id) {
@@ -365,10 +398,10 @@ try {
   await page.goto(`${origin}/?seed=${process.env.SEED ?? 7}`);
   await until("document.getElementById('card').open");
   await shoot('opening');
-  await page.keyboard.press('Enter');
+  if (!['picture-compare', 'picture-hit'].includes(scenario)) await page.keyboard.press('Enter'); // those two leave by the list
   await page.waitForTimeout(300);
   if (scenario === 'match') await playMatch();
-  else if (scenario === 'pictures') await takePictures();
+  else if (PICTURES[scenario]) await PICTURES[scenario]();
   else if (scenario === 'states') await playSweepStates();
   else if (scenario === 'challenges' || scenario === 'own-line') {
     await page.keyboard.down('KeyF'); // past the opening, straight to the list

@@ -204,3 +204,35 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
   .challenge { padding: 2px 11px; }
   .challenge.selected { padding: 1px 10px; }
 }
+
+/* The same throw on two kinds of ice: lettering over the two halves drawn on the rink */
+#same-throw { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--light); font-style: italic; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+#same-throw::backdrop { background: none; }
+#same-throw[open] { display: grid; grid-template: 60px 1fr 54px / 1fr 1fr; }
+#same-throw header, #same-throw footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; background: linear-gradient(#1b2530, #0d1319); }
+#same-throw header { border-bottom: 2px solid #4a5968; }
+#same-throw header strong { font-size: 34px; }
+#same-throw header span { font-size: 21px; }
+#same-throw footer { border-top: 2px solid #4a5968; }
+#same-throw footer > span { color: #c5d2de; font-size: 15px; font-style: normal; font-weight: 600; text-transform: none; }
+#same-throw footer button { height: 38px; padding: 0 18px; display: inline-flex; align-items: center; gap: 10px; border: 1px solid #ff8a90; border-radius: 5px; background: linear-gradient(#e23a46, #b01a27); font-size: 17px; }
+#same-throw section { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px 10px; min-width: 0; }
+#same-throw h2 { margin: 0; display: flex; align-items: stretch; overflow: hidden; border: 3px solid #e8eef4; border-radius: 9px; background: #111820; box-shadow: 0 8px 20px rgb(12 26 44 / .4); transform: skewX(-5deg); }
+#same-throw h2 span { padding: 0 20px; align-self: center; font-size: 28px; }
+#same-throw h2 b { padding: 2px 24px 6px; font-size: 56px; line-height: 1.1; color: #fff; background: #46525e; }
+#same-throw h2 b.red { background: linear-gradient(#e0343f, #a81623); }
+#same-throw h2 b.yellow { color: #17202a; background: linear-gradient(#ffd45c, #dca11c); }
+#same-throw p { margin: 0; padding: 8px 16px 10px; display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 22px; background: rgb(17 24 32 / .95); border: 1px solid var(--border); border-radius: 9px; }
+#same-throw p em { grid-column: 1 / -1; font-size: 34px; line-height: 1.15; text-align: center; }
+#same-throw p em u { text-transform: none; text-decoration: none; }
+#same-throw p > span:not(.chip) { font-size: 22px; }
+#same-throw p > span b { font-size: 28px; margin-right: 6px; }
+#same-throw .chip { height: 34px; font-size: 20px; padding: 0 14px; justify-content: center; }
+@media (max-width: 1180px), (max-height: 740px) {
+  #same-throw header span { font-size: 16px; }
+  #same-throw h2 span { font-size: 21px; padding: 0 14px; }
+  #same-throw h2 b { font-size: 40px; padding: 2px 16px 4px; }
+  #same-throw p em { font-size: 26px; }
+  #same-throw p > span:not(.chip) { font-size: 17px; }
+  #same-throw p > span b { font-size: 22px; }
+}

@@ -5,6 +5,7 @@ import { Card } from './ui/card.js';
 import { ShotDirector } from './view/shot-director.js';
 import { IceCue } from './ui/ice-cue.js';
 import { ResultBanner } from './ui/result-banner.js';
+import { SameThrowBoard } from './ui/same-throw-board.js';
 import { Scoreboard, endLabel } from './ui/scoreboard.js';
 import { ShotControls } from './ui/shot-controls.js';
 import { ShotInput } from './ui/shot-input.js';
@@ -25,6 +26,7 @@ const card = new Card(document.getElementById('card'));
 const cue = new IceCue();
 const director = new ShotDirector();
 const resultBanner = new ResultBanner();
+const sameThrow = new SameThrowBoard();
 const scoreboard = new Scoreboard();
 
 const MAP_UNTIL = -8; // metres: by then the stone is in the wide view of the house
@@ -135,7 +137,18 @@ function showChallengeResult() {
     : forward ? [forward, retry, list] : [list, { ...retry, wide: true }];
   const otherIce = comparison?.ice === 'fresh' ? 'polished' : 'fresh';
   if (comparison || session.canCompare) actions.push({ name: `Same throw, ${otherIce} ice`, wide: true, run: () => throwAgain(otherIce) });
-  openCard(comparison ? comparisonCard(match, comparison) : challengeCard(match, challenge, challengeSolved, progress, CHALLENGES.length), actions);
+  if (session.bothRuns) actions.unshift({ name: 'See both side by side', run: showSideBySide });
+  openCard(comparison ? comparisonCard(session.bothRuns) : challengeCard(match, challenge, challengeSolved, progress, CHALLENGES.length), actions);
+}
+
+/** Both runs of the compared throw at once; closing it brings the result card back. */
+function showSideBySide() {
+  const { polished, fresh } = session.bothRuns;
+  renderer.sideBySide.show([polished, fresh]);
+  sameThrow.open({ polished, fresh }, () => {
+    renderer.sideBySide.show(null);
+    showChallengeResult();
+  });
 }
 
 function throwAgain(ice) {
@@ -151,6 +164,8 @@ function returnToMatch() {
   announce(CUES.counting, Infinity);
   openCard(endCard(session.match), endOptions(session.match));
 }
+
+const isCovered = () => card.isOpen || sameThrow.isOpen;
 
 const openingOptions = () => [
   { name: 'Take the last stone', run: () => audio.unlock() },
@@ -194,7 +209,7 @@ const controls = new ShotControls({
 
 const input = new ShotInput(canvas, renderer.camera, {
   gesture: () => audio.unlock(),
-  isBlocked: () => card.isOpen,
+  isBlocked: isCovered,
   canAim: () => session.canAim && !card.isOpen,
   broomY: () => session.delivery.broomY,
   aimAt: (y) => session.delivery.aimAt(y),
@@ -251,9 +266,12 @@ function viewState() {
     deliveredId: match.world.delivered?.id ?? null,
     sweeping: match.crew.working,
     sweepTeam: session.slidingTeam,
-    showSweepers: session.isSliding && Boolean(match.world.delivered?.inPlay),
+    // After a hit the crew steps out of the picture, unless the thrown stone is still being swept.
+    showSweepers: session.isSliding && Boolean(match.world.delivered?.inPlay) && (!match.world.delivered.touched || match.crew.working),
     aim: aiming && !card.isOpen ? { path: delivery.aimGuide(match.world.ice), broom: { x: 0, y: delivery.broomY }, team: PLAYER, turn: delivery.turn } : null,
     projected: match.world.delivered?.touched ? null : session.projected, // a hit ends the forecast at once
+    outlook: session.outlook,
+    struck: session.isSliding || match.result ? session.paths.struck : [], // gone again when the next stone is aimed
     counting,
     measureFrom: counting.length > 0,
   };
@@ -279,7 +297,7 @@ function updateInterface(dt) {
   scoreboard.update(match, phase, { full: mapPinned && !cardOpen && !match.result });
   sheetMap.hidden = !mapShown();
   resultBanner.update(match, {
-    visible: Boolean(match.result) && !cardOpen,
+    visible: Boolean(match.result) && !isCovered(),
     heading: session.comparison ? 'Same throw' : session.challenge ? 'Last stone' : endLabel(match),
     tellIce: Boolean(session.challenge),
   });
@@ -298,7 +316,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (!card.isOpen) {
+  if (!isCovered()) {
     input.update(dt);
     session.update(dt, input.hurrying);
     if (reportDelay !== null && (reportDelay -= dt) <= 0) {
