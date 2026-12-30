@@ -9,7 +9,7 @@ import { ShotInput } from './ui/shot-input.js';
 import { centreCard, layoutStage, placeInterface } from './ui/stage-layout.js';
 import { bindPicker, pickerCard } from './ui/challenge-picker.js';
 import { CHALLENGES } from './play/challenges.js';
-import { CUES, challengeCard, endCard, finalCard, openingCard, phaseName } from './ui/messages.js';
+import { CUES, challengeCard, choicesFor, comparisonCard, endCard, finalCard, openingCard, phaseName } from './ui/messages.js';
 import { setText } from './ui/set-text.js';
 import { RING_RADII } from './core/sheet.js';
 
@@ -32,7 +32,8 @@ const session = new Session({
   turnBegan() { counting = []; },
   rivalCalled(plan) { announce(CUES.rivalCall(plan), Infinity); },
   stoneReleased(team) {
-    if (team === PLAYER) announce(CUES.slide(session.match.isFinalStone), Infinity);
+    if (session.comparison) announce(CUES.sameThrow, Infinity);
+    else if (team === PLAYER) announce(CUES.slide(session.match.isFinalStone), Infinity);
     audio.release();
     renderer.trail.fade(0.8);
   },
@@ -48,7 +49,7 @@ const session = new Session({
   },
   endScored(result) {
     counting = result.counting;
-    announce(CUES.counting, Infinity);
+    announce(session.challenge ? CUES.lastStone(session.match) : CUES.counting, Infinity);
     audio.endBell();
     reportDelay = 1.8; // let the count be seen on the ice first
   },
@@ -110,15 +111,22 @@ function setOutChallenge(id) {
 }
 
 function showChallengeResult() {
-  const { match, challenge, challengeSolved, progress } = session;
-  audio[challengeSolved ? 'win' : 'lose']();
+  const { match, challenge, challengeSolved, comparison, progress } = session;
+  if (!comparison) audio[challengeSolved ? 'win' : 'lose']();
   const next = progress.nextOpen(challenge.id);
   const retry = { name: 'Try again', run: () => setOutChallenge(challenge.id) };
   const list = { name: 'All challenges', run: () => openPicker(next?.id) };
   const forward = next && { name: 'Next challenge', detail: next.name, run: () => setOutChallenge(next.id) };
   const actions = !challengeSolved ? [retry, { ...list, wide: true, run: () => openPicker(challenge.id) }]
     : forward ? [forward, retry, list] : [list, { ...retry, wide: true }];
-  openCard(challengeCard(match, challenge, challengeSolved, progress, CHALLENGES.length), actions);
+  if (session.canCompare) actions.push({ name: 'Same throw, fresh ice', wide: true, run: compareOnFreshIce });
+  openCard(comparison ? comparisonCard(match, comparison) : challengeCard(match, challenge, challengeSolved, progress, CHALLENGES.length), actions);
+}
+
+function compareOnFreshIce() {
+  renderer.trail.clear();
+  counting = [];
+  session.compareOnFreshIce();
 }
 
 function returnToMatch() {
@@ -231,17 +239,19 @@ function updateInterface(dt) {
   if (sweepState === 'spent') announce(CUES.spent, Infinity);
   if (cueHold > 0) cueHold -= dt;
   else cue.say(match.throwing === PLAYER ? CUES.aim(match, session.challenge) : CUES.rivalThinking);
+  const choosing = (session.isOpening || session.challenge) && canAim && !cardOpen;
+  if (choosing) cue.offer(...choicesFor(match, session.challenge));
   cue.update({
     hidden: cardOpen,
-    showDecision: session.isOpening && canAim && !cardOpen,
+    showDecision: choosing,
     stones: match.world.stones,
     camera: renderer.camera,
   });
   const previewing = cardOpen && session.challenge && match.phase === 'ready';
   banner.hidden = !previewing;
   if (previewing) setText(banner, `${session.challenge.name} • ${session.challenge.goal}`);
-  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.challenge, cardOpen, playerThrows: match.throwing === PLAYER });
-  scoreboard.update(match, phase);
+  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.challenge, comparing: Boolean(session.comparison), cardOpen, playerThrows: match.throwing === PLAYER });
+  scoreboard.update(match, phase, session.challenge?.goal);
   setText(stripStatus, session.isSliding ? `Live ${session.slidingTeam === PLAYER ? 'red' : 'gold'}` : previewing ? 'Preview' : match.phase === 'ready' ? 'House' : 'End scored');
   controls.update({
     aiming: canAim && !cardOpen,

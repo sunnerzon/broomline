@@ -1,19 +1,25 @@
 import { Match } from './match.js';
 import { createLastStoneLayout } from './last-stone.js';
 import { playIceHistory } from './ice-history.js';
+import { MAKE_YOUR_OWN_LINE } from './make-your-own-line.js';
 
 const redScores = (result) => (result.team === 'red' ? result.points : 0);
 const lastStoneCounts = (match) => match.result.counting.includes(match.lastThrownId);
 
 /**
- * Three problems of one stone each. A challenge says how the sheet starts and what the
- * finished end must show; whether that happened is read from the stones at rest.
+ * Three problems of one stone and one of two. A challenge says how the sheet starts and what the
+ * finished end must show; whether that happened is read from the stones at rest. Its two routes
+ * are advice for the player, found by throwing on the real physics; no code checks for them.
  */
 export const CHALLENGES = [
   {
     id: 'around-the-guard',
     name: 'Around the Guard',
     hint: 'Curl past the gold guard.',
+    routes: [[
+      { name: 'Wide curl • CW', note: 'Clear of the guards. Weight must be exact.' },
+      { name: 'The gap • CCW', note: 'Between two guards. Shorter, may clip one.' },
+    ]],
     goal: 'Draw +1',
     task: 'Score exactly 1, with your last stone counting.',
     moved: {},
@@ -24,6 +30,10 @@ export const CHALLENGES = [
     id: 'read-the-ice',
     name: 'Read the Ice',
     hint: 'Use the path that is already polished.',
+    routes: [[
+      { name: 'Polished lane • CW', note: 'Runs far and straight. Go softer.' },
+      { name: 'Fresh side • CCW', note: 'No help from the ice. More weight, more curl.' },
+    ]],
     goal: 'Draw +1',
     task: 'Score exactly 1, with your last stone counting.',
     moved: { 'yellow-guard': { x: -3.35, y: 0.65 } },
@@ -34,21 +44,26 @@ export const CHALLENGES = [
     id: 'double-for-the-win',
     name: 'Double for the Win',
     hint: 'Move the gold scoring stone.',
+    routes: [[
+      { name: 'Hit gold direct', note: 'Up to 3 points. Your stone may roll away.' },
+      { name: 'Raise your own red', note: 'Drive it into gold. It must stay and count.' },
+    ]],
     goal: 'Score +2',
     task: 'Score 2 or more and win the match.',
-    moved: {},
+    moved: { 'red-corner': { x: -0.95, y: 0.74 }, 'yellow-wing-guard': { x: -2.9, y: -0.8 } },
     history: [],
     isSolved: (match) => redScores(match.result) >= 2,
   },
+  MAKE_YOUR_OWN_LINE,
 ];
 
 export const findChallenge = (id) => CHALLENGES.find((challenge) => challenge.id === id);
 
 /** The challenge as a match at its last stone. `freshIce` leaves the history out, to compare. */
-export function setUpChallenge({ moved, history }, { freshIce = false } = {}) {
-  const stones = createLastStoneLayout();
+export function setUpChallenge({ moved, history, removed = [], toCome = 1 }, { freshIce = false } = {}) {
+  const stones = createLastStoneLayout().filter((stone) => !removed.includes(stone.id));
   for (const stone of stones) Object.assign(stone, moved[stone.id]);
-  return Match.lastStone({ stones, ice: freshIce ? null : playIceHistory(history) });
+  return Match.lastStone({ stones, ice: freshIce ? null : playIceHistory(history), toCome });
 }
 
 /** Which challenges have been solved since the game was opened. */

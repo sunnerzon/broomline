@@ -1,7 +1,7 @@
 import { CHALLENGES } from '../play/challenges.js';
 
 /**
- * The list of one-stone challenges. Choosing one sets it out on the ice behind the card,
+ * The list of challenges. Choosing one sets it out on the ice behind the card,
  * so what is seen on the right is the challenge itself.
  */
 export function pickerCard(selectedId, progress) {
@@ -15,7 +15,7 @@ export function pickerCard(selectedId, progress) {
   return {
     label: 'Tactical challenges',
     body: `<div class="picker-head"><h1>Tactical challenges</h1><strong>${progress.count} of ${CHALLENGES.length} complete</strong></div>
-      <p class="muted">Choose a final-stone puzzle.</p>
+      <p class="muted">Each has more than one way. The stones decide.</p>
       <div class="challenge-list">${rows}</div>`,
   };
 }

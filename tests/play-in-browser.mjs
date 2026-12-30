@@ -1,5 +1,5 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
-// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|match> [screenshot directory]
+// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|match> [screenshot directory]
 // Playwright is a test-only dependency: ordinary Node module resolution finds the trusted, already
 // installed official package by its fixed name, and no environment value of this script picks a program
 // to load. It is never part of the running game or of what main.ts hands in.
@@ -67,6 +67,8 @@ async function playOpening(name) {
   }
   await until('!broomline.session.isSliding || broomline.session.match.world.delivered?.x > -5.2');
   await shoot('sliding');
+  await until('!broomline.session.isSliding || broomline.session.match.world.delivered?.x > -3.7');
+  await shoot('past-the-guard');
   await until('!broomline.session.isSliding');
   await page.keyboard.up('Space');
   await page.waitForTimeout(900);
@@ -157,35 +159,97 @@ async function playChallenges() {
   const playOne = async (shot, name) => {
     await page.waitForTimeout(500);
     await throwStone(shot, `${name}-aim`);
+    await until("broomline.session.match.result !== null");
+    await page.waitForTimeout(900);
+    await shoot(`${name}-counted`);
     await until("document.getElementById('card').open");
     await shoot(`${name}-result`);
     return heading();
   };
   await page.getByRole('button', { name: /^Challenges/ }).click();
-  assert.deepEqual(await list(), ['Selected', 'Not completed', 'Not completed']);
+  assert.deepEqual(await list(), ['Selected', 'Not completed', 'Not completed', 'Not completed']);
   await page.getByRole('button', { name: 'Play selected challenge' }).click();
   assert.equal(await playOne(OPENING_SHOTS.takeout, 'guard-two-points'), 'Not this time');
   await page.getByRole('button', { name: 'Try again' }).click();
   assert.equal(await playOne(OPENING_SHOTS.draw, 'guard'), 'Solved');
   await page.getByRole('button', { name: 'All challenges' }).click();
-  assert.deepEqual(await list(), ['Complete', 'Selected', 'Not completed']);
-  assert.match(await page.locator('.picker-head strong').textContent(), /^1 of 3/);
+  assert.deepEqual(await list(), ['Complete', 'Selected', 'Not completed', 'Not completed']);
+  assert.match(await page.locator('.picker-head strong').textContent(), /^1 of 4/);
   await page.waitForTimeout(700);
   await shoot('picker');
   await page.keyboard.press('ArrowDown');
-  assert.deepEqual(await list(), ['Complete', 'Not completed', 'Selected']);
+  assert.deepEqual(await list(), ['Complete', 'Not completed', 'Selected', 'Not completed']);
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   assert.equal(await playOne({ weight: 0.43, broomY: -1.4, turn: 1 }, 'read'), 'Solved');
+  assert.equal(await compareOnFreshIce('read-fresh'), 'The ice decided');
   await page.getByRole('button', { name: 'Next challenge' }).click();
-  assert.equal(await playOne(OPENING_SHOTS.takeout, 'double'), 'Solved');
+  assert.equal(await playOne({ weight: 0.74, broomY: 1.33, turn: -1 }, 'double'), 'Solved');
+  assert.equal(await page.getByRole('button', { name: 'Same throw' }).count(), 0);
   await page.getByRole('button', { name: 'All challenges' }).click();
-  assert.deepEqual(await list(), ['Complete · Selected', 'Complete', 'Complete']);
+  assert.deepEqual(await list(), ['Complete', 'Complete', 'Complete', 'Selected']);
   await page.getByRole('button', { name: 'Quick match' }).click();
   await page.waitForTimeout(200);
   const facts = await matchFacts();
   assert.deepEqual([facts.end, facts.score, await read('broomline.session.challenge')], [1, { red: 0, yellow: 0 }, null]);
-  console.log('challenges: two points refused, retry, three solved, progress and return to a match');
+  console.log('challenges: two points refused, retry, three solved, fresh-ice comparison, progress and return to a match');
+}
+
+/** The result card's own button: the same throw again, on ice without polish. */
+async function compareOnFreshIce(name) {
+  const polished = await matchFacts();
+  await page.getByRole('button', { name: 'Same throw' }).click();
+  await page.waitForTimeout(150);
+  assert.match(await page.locator('#phase-label').textContent(), /^Same throw/);
+  await until("broomline.session.match.result !== null");
+  await page.waitForTimeout(900);
+  await shoot(`${name}-counted`);
+  await until("document.getElementById('card').open");
+  await shoot(`${name}-card`);
+  const fresh = await matchFacts();
+  console.log(name, JSON.stringify({ polished: polished.result, fresh: fresh.result }));
+  assert.equal(polished.result.team, 'red');
+  assert.equal(fresh.result.team, 'yellow');
+  return page.locator('#card h1').textContent();
+}
+
+/** Make Your Own Line: red sweeps a lane, gold answers, the last stone is not swept at all. */
+async function playOwnLine() {
+  await page.getByRole('button', { name: /^Challenges/ }).click();
+  await page.locator('[data-challenge="make-your-own-line"]').click();
+  await page.waitForTimeout(600);
+  await shoot('own-picker');
+  await page.getByRole('button', { name: 'Play selected challenge' }).click();
+  const lanes = [
+    { first: { weight: 0.3, broomY: -1.2, turn: 1 }, last: { weight: 0.43, broomY: -1.35, turn: 1 } },
+    { first: { weight: 0.3, broomY: 1.1, turn: -1 }, last: { weight: 0.41, broomY: 1.35, turn: -1 } },
+  ];
+  for (const [index, { first, last }] of lanes.entries()) {
+    const start = await read('JSON.stringify([broomline.session.match.world.stones.map((s) => [s.id, s.x, s.y]), Math.max(...broomline.session.match.world.ice.polish)])');
+    if (index === 0) globalThis.firstStart = start;
+    assert.equal(start, globalThis.firstStart, 'a retry starts from the same stones and ice');
+    await page.waitForTimeout(500);
+    assert.match(await page.locator('#phase-label').textContent(), /^Stone 1 of 2/);
+    await throwStone(first, `own-${index}-first`);
+    await until('broomline.session.match.world.delivered?.x > -20');
+    await page.keyboard.down('Space');
+    await until('broomline.session.match.world.delivered?.x > -4 || !broomline.session.isSliding');
+    await shoot(`own-${index}-sweeping`);
+    await until('!broomline.session.isSliding');
+    await page.keyboard.up('Space');
+    await until('broomline.session.canAim');
+    await page.waitForTimeout(1200);
+    assert.match(await page.locator('#phase-label').textContent(), /^Stone 2 of 2/);
+    await throwStone(last, `own-${index}-last`);
+    await until('broomline.session.match.world.delivered?.x > -4.2 || !broomline.session.isSliding');
+    await shoot(`own-${index}-running`);
+    await until("document.getElementById('card').open");
+    await shoot(`own-${index}-result`);
+    assert.equal(await page.locator('#card h1').textContent(), 'Solved');
+    assert.equal(await compareOnFreshIce(`own-${index}-fresh`), 'The ice decided');
+    if (index === 0) await page.getByRole('button', { name: 'Try again' }).click();
+  }
+  console.log('own line: both lanes solved by hand, both lost on fresh ice, retry starts clean');
 }
 
 /** Leaves a tied opening for the challenges and comes back to its extra end. */
@@ -251,11 +315,11 @@ try {
   await page.waitForTimeout(300);
   if (scenario === 'match') await playMatch();
   else if (scenario === 'states') await playSweepStates();
-  else if (scenario === 'challenges') {
+  else if (scenario === 'challenges' || scenario === 'own-line') {
     await page.keyboard.down('KeyF'); // past the opening, straight to the list
     await playOpening('miss');
     await page.keyboard.up('KeyF');
-    await playChallenges();
+    await (scenario === 'challenges' ? playChallenges() : playOwnLine());
   } else {
     await playOpening(scenario);
     if (scenario === 'draw' || scenario === 'sweep-late') await checkExtraEnd();

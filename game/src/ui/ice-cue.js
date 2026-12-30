@@ -21,10 +21,17 @@ export class IceCue {
     setText(this.text, text);
   }
 
+  /** Fills the panel of two choices: a name and what it risks. */
+  offer(title, choices) {
+    const html = `<strong>${title}</strong>${choices.map(({ name, note }) => `<p><b>${name}</b><span>${note}</span></p>`).join('')}`;
+    if (html !== this.offered) this.decision.innerHTML = html;
+    this.offered = html;
+  }
+
   update({ hidden, showDecision, stones, camera }) {
     this.element.hidden = hidden;
     this.decision.hidden = !showDecision;
-    // The opening's two choices have the lower corner while they show.
+    // The two choices have the lower corner while they show.
     this.element.classList.toggle('lower', showDecision ? this.moved : !this.moved);
     if (hidden || this.moved) return;
     const box = this.element.getBoundingClientRect();

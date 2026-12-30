@@ -1,16 +1,16 @@
 {
-  "phase": "Championship round complete",
+  "phase": "Two-stone challenge in, routes calibrated on the real physics",
   "done": [
     "Interface to design/final and design/championship",
     "Level closest stones blank the end; a level second stone does not count",
-    "Swept polish is drawn from the real ice grid; guides and the rival read it, never change it",
-    "Read the Ice: same unswept throw scores on the polished path, fails on fresh ice",
-    "Three one-stone challenges with retry, progress and return to a paused match",
-    "Frost, short bristle marks, board lights, heavier stones",
-    "Four new screenshots, each showing something different",
-    "Lane and light layers redrawn only where changed: 50 ms frames back to 16.7 ms"
+    "Polish is drawn from the real ice grid; guides and the rival only read it",
+    "Four challenges, each with two different ways named on the ice",
+    "Make Your Own Line: red sweeps a lane, gold really answers, the last stone uses it",
+    "Same throw, fresh ice: a button repeats the last stone without the polish",
+    "Bluer lanes, warm guides, quieter boards, larger status text",
+    "Four new screenshots; 2 and 3 are the same throw on polished and fresh ice"
   ],
   "current": "Waiting for review",
   "blockers": [],
-  "tests": "Rules 10/10, ice and challenges 6/6, matches 4/4; 7 browser scenarios pass; no frame over 20 ms at 1280x800"
+  "tests": "Rules 10/10, ice 6/6, routes 6/6, matches 4/4; 8 browser scenarios pass without errors"
 }

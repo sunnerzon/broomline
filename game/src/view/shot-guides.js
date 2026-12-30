@@ -15,6 +15,7 @@ export function drawAimPath(ctx, camera, path) {
   const lastInView = camera.toSheet(viewport.x + viewport.width, 0).x + 1;
   ctx.save();
   ctx.lineCap = 'round';
+  const dashes = [];
   let travelled = 0;
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1];
@@ -31,19 +32,22 @@ export function drawAimPath(ctx, camera, path) {
         const y0 = originY + (a.y + (b.y - a.y) * from) * scale;
         const x1 = originX + (a.x + (b.x - a.x) * to) * scale;
         const y1 = originY + (a.y + (b.y - a.y) * to) * scale;
-        ctx.globalAlpha = Math.min(1, left * 5);
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.lineWidth = 0.065 * scale;
-        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-        ctx.stroke();
-        ctx.lineWidth = 0.034 * scale;
-        ctx.strokeStyle = RINK.navy;
-        ctx.stroke();
+        dashes.push({ x0, y0, x1, y1, alpha: Math.min(1, left * 5) });
       }
     }
     travelled += length;
+  }
+  // Every white edge first, so none lies over the dash before it.
+  for (const [width, colour] of [[0.086, '#ffffff'], [0.046, RINK.aim]]) {
+    ctx.lineWidth = width * scale;
+    ctx.strokeStyle = colour;
+    for (const { x0, y0, x1, y1, alpha } of dashes) {
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }
@@ -57,11 +61,11 @@ export function drawForecast(ctx, camera, from, path) {
   ctx.moveTo(start.x, start.y);
   for (const p of path) ctx.lineTo(camera.originX + p.x * camera.scale, camera.originY + p.y * camera.scale);
   ctx.setLineDash([12, 12]);
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
   ctx.stroke();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = RINK.ringBlue;
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = RINK.aim;
   ctx.stroke();
   ctx.restore();
 }
@@ -84,8 +88,8 @@ export function drawAimThread(ctx, camera, path) {
   if (path.length < 2) return;
   ctx.beginPath();
   for (const p of path) ctx.lineTo(camera.originX + p.x * camera.scale, camera.originY + p.y * camera.scale);
-  ctx.lineWidth = 1.25;
-  ctx.strokeStyle = 'rgba(18,48,74,0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = RINK.aim;
   ctx.stroke();
 }
 

@@ -16,17 +16,20 @@
 
 The layout is fixed and no result is scripted. Every outcome comes from the stones at rest.
 
-**Tactical challenges.** Three problems of one stone each, with no reply from Gold. The goal is judged from the stones at rest.
+**Tactical challenges.** Three problems of one stone and one of two. The goal is judged from the stones at rest, and each has at least two different ways, named on the ice with what they risk.
 
-- *Around the Guard*: curl past the guard and score exactly 1 with your last stone. Two points do not solve it.
-- *Read the Ice*: an earlier stone has been thrown and swept, and its path is still polished. Score exactly 1 with your last stone. A throw that falls short on fresh ice can reach on that path.
-- *Double for the Win*: move Gold's scoring stone and score 2 or more.
+- *Around the Guard*: score exactly 1 with your last stone. Curl wide of the guards, which asks for exact weight, or take the other turn through the gap between them. Two points do not solve it.
+- *Read the Ice*: an earlier stone has been thrown and swept, and its path is still polished. Score exactly 1 with your last stone. Go softer along that path, or take the other turn on the fresh side with more weight and more curl.
+- *Double for the Win*: move Gold's scoring stone and score 2 or more. Hit it directly, or drive your own red stone into it.
+- *Make Your Own Line*: two stones. The first one is swept to polish a lane, Gold really answers it, and the last stone can use the lane. Score 1 or more. It is an ordinary match joined three stones from the end: the same rival, the same ice, the same count.
+
+After a last stone that ran on polish, the result offers *Same throw, fresh ice*: the same broom, weight, turn and sweeping on ice nobody has swept. In the browser test, an unswept last stone on the player's own lane stops 0.12 m from the tee and scores 1. The same throw on fresh ice stops 0.62 m away and Gold scores 2. In a challenge Gold's hand is seeded, so the same first stone meets the same reply.
 
 A miss can be retried at once. The list counts what has been solved until the page is closed. A match left between two ends for the challenges can be resumed from the list.
 
 **The match.** 4 ends of 4 stones a side, or 8 ends of 8. The rival rehearses draws, guards and take-outs on the same physics, with its own hand error, and picks by the score, the hammer and the stones left. Ends count by the sport's rules: only the closest side scores, the scoring side gives up the hammer, a blank end keeps it, and a tie goes to an extra end. Distances within 1 mm measure as level: if the closest stones of both sides are level the end is blank, and a further stone level with the rival's best does not count. A free guard zone protects early guards (the first 3 stones of a short end, the first 5 of a long one).
 
-**Sweeping.** Sweeping lowers friction and curl, so the stone runs further and straighter. The crew has energy for a little under half a draw; once it is spent, the brooms stay up until the next stone. Swept ice stays polished until the end is over, losing a little after every stone. The pale lane on the ice is that polish, read from the same grid the stones run on: full polish takes 5% off the friction and 22% off the curl. The dashed line and ring ahead of a running stone show where it would stop if nobody swept from now on.
+**Sweeping.** Sweeping lowers friction and curl, so the stone runs further and straighter. The crew has energy for a little under half a draw; once it is spent, the brooms stay up until the next stone. Swept ice stays polished until the end is over, losing a little after every stone. The blue lane on the ice is that polish, stronger where there is more of it, read from the same grid the stones run on: full polish takes 5% off the friction and 22% off the curl. The dashed line and ring ahead of a running stone show where it would stop if nobody swept from now on.
 
 ## Controls
 
@@ -58,7 +61,7 @@ node tests/play-in-browser.mjs takeout          # real mouse and keyboard; needs
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges` and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
 
 ## Design
 

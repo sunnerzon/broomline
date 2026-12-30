@@ -225,7 +225,7 @@ function paintBoards(ctx, hairline, detailed) {
     for (let i = 0, x = SHEET_START + 1.1; x < 2.4; i++, x += 2.35) {
       for (const side of [-1, 1]) {
         const which = (i + (side > 0 ? 1 : 0)) % slogans.length;
-        text(ctx, slogans[which], x, side * 2.474, 0.098, which === 0 ? '#e9f5fb' : RINK.boardText);
+        text(ctx, slogans[which], x, side * 2.474, 0.098, which === 0 ? '#8fabbd' : RINK.boardText);
         ctx.fillStyle = which === 0 ? RINK.hogRed : RINK.sweepCyan;
         ctx.fillRect(x + 1.13, side * 2.474 - 0.035, 0.09, 0.07);
       }
@@ -264,7 +264,7 @@ function paintEndBoard(ctx, from, to, facing, detailed) {
   ctx.translate(edge + facing * 0.16, 0);
   ctx.rotate(-Math.PI / 2);
   for (const across of [-1.5, 0, 1.5]) {
-    text(ctx, 'BROOMLINE', across, 0, 0.1, across ? RINK.boardText : '#e9f5fb');
+    text(ctx, 'BROOMLINE', across, 0, 0.1, across ? RINK.boardText : '#8fabbd');
     if (across) {
       ctx.fillStyle = RINK.hogRed;
       ctx.fillRect(across / 2 - 0.045, -0.035, 0.09, 0.07);

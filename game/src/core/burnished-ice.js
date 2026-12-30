@@ -23,6 +23,13 @@ export class BurnishedIce {
     return this.polish[column * ROWS + row];
   }
 
+  /** The ice as it is now, to look back at once it has changed. */
+  copy() {
+    const copy = new BurnishedIce();
+    copy.polish.set(this.polish);
+    return copy;
+  }
+
   /** The same ice for rehearsals and guides: it can be read, never swept. */
   reading() {
     return new IceReading(this);

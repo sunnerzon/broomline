@@ -1,7 +1,7 @@
-const MAX_FLECKS = 170;
-const FLECKS_PER_SECOND = 230; // at each broom head
+const MAX_FLECKS = 300;
+const FLECKS_PER_SECOND = 340; // at each broom head
 
-/** Fine frost thrown up by a broom that is really scrubbing: a quarter of a second, then gone. */
+/** Fine frost thrown up by a broom that is really scrubbing: a third of a second, then gone. */
 export class IceSpray {
   constructor() {
     this.flecks = [];
@@ -28,9 +28,9 @@ export class IceSpray {
       y: y + side * 0.05,
       vx: 0.2 + Math.random() * 1.1,
       vy: side * (0.3 + Math.random() * 1.3),
-      size: 0.01 + Math.random() * 0.022,
+      size: 0.012 + Math.random() * 0.028,
       age: 0,
-      life: 0.1 + Math.random() * 0.15,
+      life: 0.12 + Math.random() * 0.22,
     });
   }
 

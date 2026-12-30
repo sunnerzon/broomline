@@ -7,10 +7,11 @@ export const RINK = {
   ringRed: '#c44239',
   button: '#f9ffff',
   hogRed: '#cf5548',
+  aim: '#a3142b', // guides and forecasts: warm and dark, never to be taken for a blue lane
   sweepCyan: '#79e9f8',
   board: '#0b1d2e',
   boardEdge: '#264a63',
-  boardText: '#c4dbe8',
+  boardText: '#58758a',
   stripPanel: '#10263b',
 };
 

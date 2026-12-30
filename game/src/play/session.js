@@ -5,6 +5,7 @@ import { createRandom } from '../core/random.js';
 import { Delivery, withHandError } from './delivery.js';
 import { ChallengeProgress, findChallenge, setUpChallenge } from './challenges.js';
 import { Match } from './match.js';
+import { beforeLastThrowOnFreshIce } from './same-throw-fresh-ice.js';
 import { SKILL, planShot, releaseForSweepers, rivalWantsSweep } from './skip-ai.js';
 
 export const PLAYER = 'red';
@@ -13,6 +14,7 @@ const HURRY_RATE = 4;
 const THINKING_BUDGET_MS = 6;
 const SHORTEST_THINK = 0.8;
 const PROJECTION_EVERY = 0.08;
+const CHALLENGE_SEED = 11;    // gold's hand in a challenge: the same first stone meets the same reply
 
 /**
  * Runs the opening problem, the challenges and full matches: whose turn it is, the rival's
@@ -26,6 +28,7 @@ export class Session {
     this.sweepRequested = false;
     this.progress = new ChallengeProgress();
     this.paused = null;
+    this.challengeRandom = null;
     this.startLastStone();
   }
 
@@ -51,11 +54,29 @@ export class Session {
     this.begin(setUpChallenge(this.challenge));
   }
 
+  /** Throws the last stone again, swept at the same moments, on ice without any polish. */
+  compareOnFreshIce() {
+    const { result, lastThrow } = this.match;
+    this.comparison = { result, swept: lastThrow.swept };
+    this.match = beforeLastThrowOnFreshIce(this.match);
+    this.release(lastThrow.shot);
+  }
+
+  /** Worth comparing only when the last stone really ran on older polish. */
+  get canCompare() {
+    return Boolean(this.challenge && !this.comparison && this.match.result && this.match.lastThrow.polishedMetres > 1);
+  }
+
+  get rivalRandom() {
+    return this.challengeRandom ?? this.random;
+  }
+
   /** Back to the match that was left for the challenges, exactly as it stood. */
   resumeMatch() {
     const { match, isOpening } = this.paused;
     this.paused = null;
     this.challenge = null;
+    this.comparison = null;
     this.isOpening = isOpening;
     this.match = match;
     this.events.matchBegan();
@@ -63,6 +84,8 @@ export class Session {
 
   begin(match) {
     this.match = match;
+    this.comparison = null;
+    this.challengeRandom = this.challenge ? createRandom(CHALLENGE_SEED) : null;
     this.events.matchBegan();
     this.beginTurn();
   }
@@ -79,7 +102,7 @@ export class Session {
     this.projected = null;
     this.plan = null;
     this.clock = 0;
-    this.thinking = this.match.throwing === PLAYER ? null : planShot(this.match, this.random);
+    this.thinking = this.match.throwing === PLAYER ? null : planShot(this.match, this.rivalRandom);
     this.events.turnBegan(this.match.throwing);
   }
 
@@ -90,7 +113,7 @@ export class Session {
   /** Everything the sweeping controls need to know about the running stone. */
   get sweepState() {
     const { crew, world } = this.match;
-    if (!this.isSliding) return 'idle';
+    if (!this.isSliding || this.comparison) return 'idle';
     if (this.slidingTeam !== PLAYER) return crew.working ? 'rival-sweeping' : 'rival-stone';
     if (crew.spent) return 'spent';
     if (crew.working) return 'sweeping';
@@ -103,7 +126,7 @@ export class Session {
 
   deliver() {
     if (!this.canAim) return;
-    // One-stone problems go exactly where they are sent; in a match the hand is only human.
+    // Challenges and the opening go exactly where they are sent; in a match the hand is only human.
     const shot = this.isOpening || this.challenge ? this.delivery.shot : withHandError(this.delivery.shot, this.random, SKILL.player);
     this.release(shot);
   }
@@ -132,7 +155,7 @@ export class Session {
     if (this.plan && this.clock >= SHORTEST_THINK) {
       this.events.rivalCalled(this.plan);
       this.thinking = null;
-      this.release(withHandError(releaseForSweepers(this.match.world.ice, this.plan), this.random, SKILL.rival));
+      this.release(withHandError(releaseForSweepers(this.match.world.ice, this.plan), this.rivalRandom, SKILL.rival));
     }
   }
 
@@ -142,11 +165,15 @@ export class Session {
       this.owedTime -= STEP;
       this.projectionClock -= STEP;
       if (this.projectionClock <= 0) this.readStone();
-      const sweeping = this.slidingTeam === PLAYER ? this.sweepRequested : this.rivalSweeps;
-      const outcome = this.match.step(sweeping);
+      const outcome = this.match.step(this.wantsSweep());
       for (const contact of this.match.world.contacts) this.events.stonesTouched(contact);
       if (outcome) this.finish(outcome);
     }
+  }
+
+  wantsSweep() {
+    if (this.comparison) return this.comparison.swept[this.match.lastThrow.swept.length] ?? false;
+    return this.slidingTeam === PLAYER ? this.sweepRequested : this.rivalSweeps;
   }
 
   /** The skip's eye: where the stone will stop from here, and whether the rival should sweep. */
@@ -163,7 +190,7 @@ export class Session {
     this.events.stonesRested();
     this.projected = null;
     if (violated) this.events.guardRestored(this.slidingTeam);
-    if (result && this.challenge) this.challengeSolved = this.progress.record(this.challenge, this.match);
+    if (result && this.challenge && !this.comparison) this.challengeSolved = this.progress.record(this.challenge, this.match);
     if (result) this.events.endScored(result);
     else this.beginTurn();
   }

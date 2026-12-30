@@ -96,22 +96,21 @@ test('polish settles to 88 percent after a stone and is gone after the end', () 
   assert.equal(total(match.world.ice), 0);
 });
 
-test('the three challenges are solved by their known throws and judged by the count', () => {
+test('the one-stone challenges are judged by the count and tick off one by one', () => {
   const progress = new ChallengeProgress();
   const attempt = (id, shot) => {
     const match = setUpChallenge(findChallenge(id));
     throwUnswept(match, shot);
     return [progress.record(findChallenge(id), match), match.result.points];
   };
-  const takeOut = { weight: 0.82, broomY: 0.16, turn: 1 };
-  assert.deepEqual(attempt('around-the-guard', takeOut), [false, 2]); // two points are not this problem's answer
+  assert.deepEqual(attempt('around-the-guard', { weight: 0.82, broomY: 0.16, turn: 1 }), [false, 2]); // two points are not this problem's answer
   assert.equal(attempt('around-the-guard', { weight: 0.48, broomY: 0, turn: 1 })[0], false);
   assert.equal(progress.count, 0);
   assert.deepEqual(attempt('around-the-guard', { weight: 0.48, broomY: -1.55, turn: 1 }), [true, 1]);
   assert.equal(progress.nextOpen('around-the-guard').id, 'read-the-ice');
   assert.deepEqual(attempt('read-the-ice', { weight: 0.43, broomY: -1.4, turn: 1 }), [true, 1]);
-  assert.deepEqual(attempt('double-for-the-win', takeOut), [true, 2]);
-  assert.deepEqual([progress.count, progress.nextOpen()], [3, null]);
+  assert.deepEqual(attempt('double-for-the-win', { weight: 0.74, broomY: 1.33, turn: -1 }), [true, 2]);
+  assert.deepEqual([progress.count, progress.nextOpen().id], [3, 'make-your-own-line']);
 });
 
 test('a match left between ends for a challenge comes back exactly as it stood', () => {

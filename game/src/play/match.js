@@ -1,5 +1,5 @@
 import { otherTeam } from '../core/sheet.js';
-import { StoneWorld, createStone } from '../core/stone-physics.js';
+import { STEP, StoneWorld, createStone } from '../core/stone-physics.js';
 import { guardZoneViolated, nextHammer, protectedGuards, scoreEnd } from '../core/curling-rules.js';
 import { createLastStoneLayout, LAST_STONE_SCORE } from './last-stone.js';
 import { SweepCrew } from './sweep-crew.js';
@@ -8,6 +8,8 @@ export const FORMATS = {
   quick: { ends: 4, stonesPerTeam: 4, guardZoneStones: 3 },
   club: { ends: 8, stonesPerTeam: 8, guardZoneStones: 5 },
 };
+
+const POLISH_THAT_TELLS = 0.2; // below this a stone hardly notices
 
 /** One curling match: whose stone it is, what the end is worth and who holds the hammer. */
 export class Match {
@@ -22,8 +24,11 @@ export class Match {
     this.startEnd(hammer);
   }
 
-  /** The opening problem: last end, last stone, red down by one with the hammer. */
-  static lastStone({ stones = createLastStoneLayout(), ice = null } = {}) {
+  /**
+   * The last end with red one down and holding the hammer: the opening problem and the challenges.
+   * `toCome` counts the stones still to throw: 1 is red's last, 3 is red, gold, red.
+   */
+  static lastStone({ stones = createLastStoneLayout(), ice = null, toCome = 1 } = {}) {
     const match = new Match({ format: 'quick', hammer: 'red' });
     match.end = match.ends;
     match.score = { ...LAST_STONE_SCORE };
@@ -34,7 +39,7 @@ export class Match {
     ];
     match.world.stones = stones;
     if (ice) match.world.ice = ice;
-    match.delivered = match.stonesPerTeam * 2 - 1;
+    match.delivered = match.stonesInEnd - toCome;
     return match;
   }
 
@@ -85,6 +90,7 @@ export class Match {
     this.protected = this.guardZoneOpen ? protectedGuards(this.world.stones, team) : [];
     const stone = createStone(`${team}-e${this.end}-${this.delivered + 1}`, team, 0, 0);
     this.lastThrownId = stone.id;
+    this.lastThrow = { shot, before: this.before, swept: [], ice: this.world.ice.copy(), polishedMetres: 0 };
     this.world.deliver(stone, shot);
     this.crew.rest();
     this.phase = 'sliding';
@@ -94,8 +100,19 @@ export class Match {
   /** Advances one physics step. Returns what happened once every stone is at rest, else null. */
   step(sweepRequested) {
     if (this.phase !== 'sliding') return null;
-    this.world.step(this.crew.work(sweepRequested, this.world.delivered));
+    const swept = this.crew.work(sweepRequested, this.world.delivered);
+    this.recordThrow(swept);
+    this.world.step(swept);
     return this.world.isMoving ? null : this.finishDelivery();
+  }
+
+  /** Keeps what it takes to throw this stone again, and how much older polish it ran on. */
+  recordThrow(swept) {
+    const { lastThrow, world: { delivered } } = this;
+    lastThrow.swept.push(swept);
+    if (delivered.moving && lastThrow.ice.at(delivered.x, delivered.y) > POLISH_THAT_TELLS) {
+      lastThrow.polishedMetres += Math.hypot(delivered.vx, delivered.vy) * STEP;
+    }
   }
 
   finishDelivery() {

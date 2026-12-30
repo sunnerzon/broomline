@@ -74,13 +74,13 @@ export class PolishLayer {
         const p = soft[column * ROWS + row];
         const above = row > 0 ? soft[column * ROWS + row - 1] : 0;
         const below = row < ROWS - 1 ? soft[column * ROWS + row + 1] : 0;
-        // The rims of a lane sit in cool shade; its middle takes the light like wet glass.
+        // Blue where the pebble is polished, deeper at the rims, and only as strong as the polish is.
         const rim = p > 0 ? Math.min(1, (p - Math.min(above, below, p)) / p) : 0;
         const i = (row * COLUMNS + column) * 4;
-        data[i] = 226 - rim * 118;
-        data[i + 1] = 249 - rim * 62;
-        data[i + 2] = 255 - rim * 35;
-        data[i + 3] = p * (168 - rim * 34);
+        data[i] = 96 - rim * 74;
+        data[i + 1] = 206 - rim * 88;
+        data[i + 2] = 246 - rim * 40;
+        data[i + 3] = p * (150 + rim * 62);
       }
     }
     this.ctx.putImageData(this.image, 0, 0, from, 0, to - from + 1, ROWS);

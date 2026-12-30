@@ -10,13 +10,13 @@ export class Scoreboard {
     this.shown = '';
   }
 
-  update(match, phaseName) {
+  update(match, phaseName, goal = null) {
     const html = lineScoreTable(match, { detailed: true });
     if (html !== this.shown) {
       this.shown = html;
       this.lineScore.innerHTML = html;
     }
-    setText(byId('end-label'), endLabel(match));
+    setText(byId('end-label'), goal ? `${endLabel(match)} • Goal: ${goal}` : endLabel(match));
     setText(byId('phase-label'), phaseName);
     setText(byId('big-score'), `${match.score.red}:${match.score.yellow}`);
   }
