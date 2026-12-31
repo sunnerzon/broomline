@@ -51,6 +51,25 @@ function lastStoneReport(match) {
   return `${last ? `Last stone: ${metres(last)} from the tee.` : 'Last stone left play.'}${gold ? ` Best gold: ${metres(gold)}.` : ''}`;
 }
 
+/**
+ * Each side's closest stone in metres, one beside the other. Two that only look alike when rounded
+ * are told to the millimetre; whether they are really level is the count's to say.
+ */
+export function distanceWords({ red, yellow }) {
+  const alike = red !== yellow && Number.isFinite(red) && red.toFixed(2) === yellow.toFixed(2);
+  const metres = (distance) => (Number.isFinite(distance) ? `${distance.toFixed(alike ? 3 : 2)} m` : '–');
+  return { red: `Red ${metres(red)}`, yellow: `Gold ${metres(yellow)}` };
+}
+
+const TAKEOUTS = [null, 'Take-out', 'Double takeout', 'Triple takeout'];
+
+/** What the last throw did, from the rival stones that were in play before it and are not now. */
+export function takeoutName({ lastThrow, lastThrownId, world: { stones } }) {
+  const thrower = lastThrownId.startsWith('red') ? 'red' : 'yellow';
+  const gone = lastThrow.before.filter((stone) => stone.team !== thrower && !stones.some(({ id }) => id === stone.id)).length;
+  return TAKEOUTS[Math.min(gone, 3)];
+}
+
 /** The words beside the match score, from the state of play. */
 export function phaseName({ match, sweepState, isOpening, challenge, comparing, cardOpen, playerThrows }) {
   if (challenge && cardOpen && match.phase === 'ready') return 'Challenge • preview';

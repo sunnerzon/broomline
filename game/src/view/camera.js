@@ -1,8 +1,9 @@
 import { SHEET_END, SHEET_START } from '../core/sheet.js';
 
 const VIEW_WIDTH_METRES = 4.95;    // the sheet and a sliver of board on each side
-const HOUSE_RIGHT_EDGE = 2.75;
-const STONE_SCREEN_FRACTION = 0.42;
+const HOUSE_RIGHT_EDGE = 3.32;      // past the wall behind the house, as far as the first rows
+const STONE_SCREEN_FRACTION = { far: 0.42, near: 0.2 }; // how far across the picture a running stone is kept
+const HOUSE_COMES_IN = { from: -13, to: -6 };           // metres: over this stretch the view moves on ahead to the house
 const LOOK_AHEAD_SECONDS = 0.35;
 const CATCH_UP_RATE = 5;
 const SHAKE_DECAY = 9;
@@ -61,11 +62,13 @@ export class Camera {
     const zoom = ZOOMS[name];
     const half = this.viewport.width / (this.baseScale * zoom) / 2;
     if (name === 'hit') return { x, y, zoom };
-    if (name === 'count') return { x: Math.min(-half * 0.24, HOUSE_RIGHT_EDGE - half), y: 0, zoom };
+    if (name === 'count') return { x: Math.min(-half * 0.2, HOUSE_RIGHT_EDGE - half), y: 0, zoom };
     const house = HOUSE_RIGHT_EDGE - half;
     if (!stone) return { x: house, y: 0, zoom };
     const lead = Math.max(0, stone.vx || 0) * LOOK_AHEAD_SECONDS;
-    const wanted = stone.x + lead + half * (1 - STONE_SCREEN_FRACTION * 2);
+    const near = Math.max(0, Math.min(1, (stone.x - HOUSE_COMES_IN.from) / (HOUSE_COMES_IN.to - HOUSE_COMES_IN.from)));
+    const { far, near: close } = STONE_SCREEN_FRACTION;
+    const wanted = stone.x + lead + half * (1 - (far + (close - far) * near) * 2);
     return { x: Math.min(house, Math.max(SHEET_START + half, wanted)), y: 0, zoom };
   }
 

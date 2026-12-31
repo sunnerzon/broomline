@@ -1,4 +1,5 @@
 import { weightForSpeed } from '../core/shot-solver.js';
+import { distanceWords } from './messages.js';
 import { TEAM_NAMES } from './team-badge.js';
 
 const ICE_NAMES = { polished: 'Polished ice', fresh: 'Fresh ice' };
@@ -30,12 +31,12 @@ export class SameThrowBoard {
   }
 }
 
-function plates(ice, { result: { team, points }, nearest, score, hammer, winner }) {
-  const closest = nearest.red <= nearest.yellow ? ['red', 'yellow'] : ['yellow', 'red'];
-  const metres = (side) => `<i class="${side}">${TEAM_NAMES[side]} ${Number.isFinite(nearest[side]) ? `${nearest[side].toFixed(2)}<u> m</u>` : '–'}</i>`;
+function plates(ice, { result: { team, points, level }, nearest, score, hammer, winner }) {
+  const distances = distanceWords(nearest);
+  const metres = (side) => `<i class="${side}">${distances[side].replace(' m', '<u> m</u>')}</i>`;
   return `<section data-ice="${ice}">
     <h2><span>${ICE_NAMES[ice]}</span><b class="${team ?? 'blank'}">${team ? `${TEAM_NAMES[team]} +${points}` : 'Blank'}</b></h2>
-    <p><em>${closest.map(metres).join(' &lt; ')}</em>
+    <p><em>${metres('red')} <span>${level ? 'level' : '•'}</span> ${metres('yellow')}</em>
       <span><b>${score.red}:${score.yellow}</b> ${winner ? `${TEAM_NAMES[winner]} wins` : 'Extra end'}</span>
       <span class="chip ${hammer}"><i>Hammer ${TEAM_NAMES[hammer]}</i></span></p>
   </section>`;

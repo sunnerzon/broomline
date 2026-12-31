@@ -185,7 +185,7 @@ export class Session {
       if (this.projectionClock <= 0) this.readStone();
       const { delivered, stones } = this.match.world; // the match clears its table as it finishes
       const outcome = this.match.step(this.wantsSweep());
-      this.paths.note(stones, delivered);
+      this.paths.note(stones, delivered, this.match.world.contacts);
       for (const contact of this.match.world.contacts) this.events.stonesTouched(contact);
       if (outcome) this.finish(outcome);
     }

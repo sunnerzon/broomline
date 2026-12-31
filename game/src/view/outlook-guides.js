@@ -106,33 +106,3 @@ function drawTag(ctx, camera, way) {
   ctx.fillStyle = '#ffffff';
   ctx.fillText(outcome, textX, y + 48);
 }
-
-/** Where a struck stone stood and the way it has really gone since. */
-export function drawStruckPath(ctx, camera, { team, points }) {
-  if (points.length < 2) return;
-  const { main } = TEAM_COLOURS[team];
-  const radius = STONE_RADIUS * camera.scale;
-  ctx.save();
-  const start = camera.toScreen(points[0].x, points[0].y);
-  ctx.beginPath();
-  ctx.arc(start.x, start.y, radius * 0.94, 0, Math.PI * 2);
-  ctx.setLineDash([radius * 0.36, radius * 0.27]);
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = main;
-  ctx.fillStyle = 'rgba(255,255,255,0.4)';
-  ctx.fill();
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  for (const point of points) {
-    const at = camera.toScreen(point.x, point.y);
-    ctx.lineTo(at.x, at.y);
-  }
-  ctx.lineJoin = 'round';
-  for (const [width, colour] of [[10, 'rgba(255,255,255,0.8)'], [5.5, main]]) {
-    ctx.lineWidth = width;
-    ctx.strokeStyle = colour;
-    ctx.stroke();
-  }
-  ctx.restore();
-}

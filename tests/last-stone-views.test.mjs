@@ -6,9 +6,13 @@ import { test } from 'node:test';
 import { angleToBroom, weightToSpeed } from '../game/src/core/shot-solver.js';
 import { STEP, createStone } from '../game/src/core/stone-physics.js';
 import { SIDE_LINE, STONE_RADIUS } from '../game/src/core/sheet.js';
+import { findChallenge, setUpChallenge } from '../game/src/play/challenges.js';
 import { Match } from '../game/src/play/match.js';
 import { Session } from '../game/src/play/session.js';
+import { StonePaths } from '../game/src/play/stone-paths.js';
 import { sweepOutlook } from '../game/src/play/sweep-outlook.js';
+import { distanceWords, takeoutName } from '../game/src/ui/messages.js';
+import { findTrack } from '../game/src/view/old-track.js';
 import { RinkRenderer } from '../game/src/view/rink-renderer.js';
 
 const shotFor = ({ weight, broomY, turn }) => ({ speed: weightToSpeed(weight), aimAngle: angleToBroom(broomY), turn });
@@ -101,6 +105,44 @@ test('a contact between stones already taken off the sheet is drawn as nothing, 
   assert.equal(drawn.length, 0);
   addImpact({ a: 'a', b: 'b' }, [a, b]);
   assert.deepEqual(drawn, [Math.PI / 2], 'with both stones there the angle is theirs');
+});
+
+test('a double takeout is only called when two gold stones have really left play', () => {
+  const match = setUpChallenge(findChallenge('double-for-the-win'));
+  const thrown = match.deliver(shotFor({ weight: 0.72, broomY: 0.92, turn: -1 }));
+  const paths = new StonePaths();
+  const { stones } = match.world;
+  let outcome;
+  while (!outcome) {
+    outcome = match.step(false);
+    paths.note(stones, thrown, match.world.contacts);
+  }
+  const out = paths.struck.filter((run) => run.out).map((run) => run.id).sort();
+  console.log(`double: ${outcome.result.team} ${outcome.result.points}, ${match.score.red}:${match.score.yellow}, out ${out.join(' ')}`);
+  assert.deepEqual(out, ['yellow-shot', 'yellow-third']);
+  assert.ok(out.every((id) => !match.world.stones.some((stone) => stone.id === id)));
+  assert.equal(takeoutName(match), 'Double takeout');
+  assert.deepEqual([outcome.result.team, outcome.result.points, match.score, match.winner], ['red', 3, { red: 4, yellow: 2 }, 'red']);
+  assert.ok(paths.contacts.length >= 3);
+  const draw = Match.lastStone();
+  draw.deliver(shotFor(DRAW));
+  while (!draw.step(false));
+  assert.equal(takeoutName(draw), null, 'a draw removes nothing');
+});
+
+test('distances never look level unless they are', () => {
+  assert.deepEqual(distanceWords({ red: 0.14, yellow: 0.58 }), { red: 'Red 0.14 m', yellow: 'Gold 0.58 m' });
+  assert.deepEqual(distanceWords({ red: 0.5812, yellow: 0.5838 }), { red: 'Red 0.581 m', yellow: 'Gold 0.584 m' });
+  assert.deepEqual(distanceWords({ red: 0.58, yellow: 0.58 }), { red: 'Red 0.58 m', yellow: 'Gold 0.58 m' });
+  assert.deepEqual(distanceWords({ red: Infinity, yellow: Infinity }), { red: 'Red –', yellow: 'Gold –' });
+});
+
+test('an old track is named only where the ice really holds one', () => {
+  assert.equal(findTrack(Match.lastStone().world.ice), null);
+  const { ice } = setUpChallenge(findChallenge('read-the-ice')).world;
+  const track = findTrack(ice);
+  assert.ok(ice.at(track.x, track.top + 0.05) > 0.35);
+  assert.ok(ice.at(track.x, track.top - 0.05) <= 0.35);
 });
 
 test('no source builds code from text', () => {

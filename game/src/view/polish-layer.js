@@ -16,6 +16,8 @@ export class PolishLayer {
     this.ctx = this.canvas.getContext('2d');
     this.image = this.ctx.createImageData(COLUMNS, ROWS);
     this.soft = new Float32Array(COLUMNS * ROWS);
+    this.earlier = new Float32Array(COLUMNS * ROWS); // the polish that lay there when this stone was released
+    this.earlierIce = null;
     this.shown = new Float32Array(COLUMNS * ROWS);
     this.ice = null;
     this.version = -1;
@@ -24,11 +26,16 @@ export class PolishLayer {
     this.streaks = makeStreaks();
   }
 
-  read(ice) {
+  /** `earlier` is the ice as the running stone found it: what was swept since then shows paler. */
+  read(ice, earlier = null) {
+    if (this.earlierIce !== earlier) {
+      this.earlierIce = earlier;
+      if (earlier) this.soften(earlier.polish, this.earlier);
+    }
     if (this.ice === ice && this.version === ice.version) return;
     this.ice = ice;
     this.version = ice.version;
-    this.soften(ice.polish);
+    this.soften(ice.polish, this.soft);
     const changed = this.findChange();
     if (!changed) return;
     this.paintCells(changed.from, changed.to);
@@ -37,8 +44,7 @@ export class PolishLayer {
   }
 
   /** Averages each cell with its neighbours along the sheet; the ice itself is only read. */
-  soften(polish) {
-    const { soft } = this;
+  soften(polish, soft) {
     for (let row = 0; row < ROWS; row++) {
       let sum = 0;
       for (let column = -SOFTEN; column < COLUMNS; column++) {
@@ -76,13 +82,16 @@ export class PolishLayer {
         const p = soft[column * ROWS + row];
         const above = row > 0 ? soft[column * ROWS + row - 1] : 0;
         const below = row < ROWS - 1 ? soft[column * ROWS + row + 1] : 0;
-        // Polished pebble shines pale and wet, with cooler rims, and only as strong as the polish is.
+        // An old track is deep and cool with darker rims; what this stone's crew has just swept shines
+        // pale over it. Either is only as strong as the polish is.
+        const before = this.earlierIce ? this.earlier[column * ROWS + row] : p;
+        const fresh = p > before ? Math.min(1, (p - before) / Math.max(0.12, 1 - before)) : 0;
         const rim = p > 0 ? Math.min(1, (p - Math.min(above, below, p)) / p) : 0;
         const i = (row * COLUMNS + column) * 4;
-        data[i] = 226 - rim * 142;
-        data[i + 1] = 250 - rim * 82;
-        data[i + 2] = 255 - rim * 27;
-        data[i + 3] = p * (196 + rim * 14);
+        data[i] = 92 + fresh * 142 - rim * (72 + fresh * 30);
+        data[i + 1] = 188 + fresh * 64 - rim * (72 + fresh * 8);
+        data[i + 2] = 222 + fresh * 33 - rim * 38;
+        data[i + 3] = p * (188 + rim * 40);
       }
     }
     this.ctx.putImageData(this.image, 0, 0, from, 0, to - from + 1, ROWS);

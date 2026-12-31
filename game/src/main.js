@@ -262,6 +262,8 @@ function viewState() {
     mainView: stage.mainView,
     overview: mapShown() ? stage.overview : null,
     ice: match.world.ice,
+    earlierIce: session.isSliding ? match.lastThrow.ice : null,
+    trackIce: card.isOpen || match.result ? null : session.isSliding ? match.lastThrow.ice : match.world.ice,
     stones: match.world.stones,
     deliveredId: match.world.delivered?.id ?? null,
     sweeping: match.crew.working,
@@ -272,8 +274,10 @@ function viewState() {
     projected: match.world.delivered?.touched ? null : session.projected, // a hit ends the forecast at once
     outlook: session.outlook,
     struck: session.isSliding || match.result ? session.paths.struck : [], // gone again when the next stone is aimed
+    thrown: match.result ? { points: session.paths.of(match.lastThrownId), team: session.slidingTeam } : null,
+    contacts: match.result ? session.paths.contacts : [],
     counting,
-    measureFrom: counting.length > 0,
+    measureFrom: counting.length > 0 && !session.paths.contacts.length, // after a hit the paths tell the story
   };
 }
 
@@ -300,6 +304,7 @@ function updateInterface(dt) {
     visible: Boolean(match.result) && !isCovered(),
     heading: session.comparison ? 'Same throw' : session.challenge ? 'Last stone' : endLabel(match),
     tellIce: Boolean(session.challenge),
+    decisive: !session.comparison && match.end >= match.ends,
   });
   controls.update({
     aiming: canAim && !cardOpen,

@@ -7,13 +7,15 @@ import { IceSpray } from './ice-spray.js';
 import { IceSurface } from './ice-surface.js';
 import { ImpactEffects } from './impact-effects.js';
 import { RINK, makeCanvas } from './palette.js';
-import { drawOutlook, drawStruckPath } from './outlook-guides.js';
+import { OldTrackLabel } from './old-track.js';
+import { drawOutlook } from './outlook-guides.js';
 import { PolishLayer } from './polish-layer.js';
 import {
   drawActiveRing, drawAimPath, drawAimThread, drawCountingHalo, drawForecast, drawMeasure, drawProjectedStop,
 } from './shot-guides.js';
 import { SideBySide } from './side-by-side.js';
 import { drawStone, stoneScreenRadius } from './stone-art.js';
+import { drawContact, drawStruckPath, drawThrownPath } from './throw-story.js';
 import { Sweepers, drawSkipBroom } from './sweepers.js';
 
 const LEAVING_SECONDS = 0.5;       // a stone taken off the sheet fades rather than blinks out
@@ -31,6 +33,7 @@ export class RinkRenderer {
     this.overview = new SheetOverview();
     this.trail = new BrushTrail();
     this.polish = new PolishLayer();
+    this.oldTrack = new OldTrackLabel();
     this.spray = new IceSpray();
     this.light = new ArenaLight();
     this.ice = new IceSurface();
@@ -68,7 +71,7 @@ export class RinkRenderer {
     camera.update(dt);
     this.impacts.update(dt);
     this.trail.update(dt);
-    this.polish.read(state.ice);
+    this.polish.read(state.ice, state.earlierIce);
     this.trackLeavingStones(state.stones, dt);
     const running = state.stones.find((s) => s.id === state.deliveredId) ?? null;
     this.sweepers.update(dt, {
@@ -110,6 +113,7 @@ export class RinkRenderer {
     this.trail.drawMarks(ctx, camera);
     this.ice.drawReflections(ctx, camera);
     this.light.draw(ctx, camera, this.dpr);
+    if (state.trackIce) this.oldTrack.draw(ctx, camera, state.trackIce);
 
     const counting = state.counting ?? [];
     for (const stone of state.stones) {
@@ -123,7 +127,9 @@ export class RinkRenderer {
       drawProjectedStop(ctx, camera, state.projected, clock);
     }
 
+    if (state.thrown) drawThrownPath(ctx, camera, state.thrown.points, state.thrown.team);
     for (const run of state.struck) drawStruckPath(ctx, camera, run);
+    for (const contact of state.contacts) drawContact(ctx, camera, contact);
 
     const radius = stoneScreenRadius(camera.scale);
     for (const stone of state.stones) if (stone.moving && stone.inPlay) this.drawMotion(stone);

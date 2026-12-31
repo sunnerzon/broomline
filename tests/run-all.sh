@@ -13,6 +13,6 @@ run quick-a node --no-warnings --test --test-name-pattern="seed 2[12]" tests/ful
 run quick-b node --no-warnings --test --test-name-pattern="seed 23" tests/full-match.test.mjs
 failed=0
 for pid in $pids; do wait "$pid" || failed=1; done
-grep -hE "^(not ok|ok|# (unswept|take-out|swept|left|polished|fresh|route|lane|club|quick))|Error" "$logs"/*.txt
+grep -hE "^(not ok|ok|# (unswept|take-out|swept|left|double:|polished|fresh|route|lane|club|quick))|Error" "$logs"/*.txt
 rm -r "$logs"
 exit $failed

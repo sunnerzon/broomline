@@ -4,6 +4,7 @@ import { RINK, TEAM_COLOURS, makeCanvas } from './palette.js';
 import { PolishLayer } from './polish-layer.js';
 import { drawCountingHalo, drawMeasure } from './shot-guides.js';
 import { drawStone } from './stone-art.js';
+import { drawThrownPath } from './throw-story.js';
 
 const HALF_METRES = { x: 4.3, y: 5.4 }; // each half shows at least this much, the whole house in it
 const HOUSE_RIGHT_EDGE = 2.0;
@@ -65,7 +66,7 @@ export class SideBySide {
     polish.read(run.ice);
     polish.draw(ctx, camera, 'main', dpr);
     drawBestRival(ctx, camera, run);
-    drawThrownPath(ctx, camera, run);
+    drawThrownPath(ctx, camera, run.path, 'red');
     const counting = run.stones.filter((stone) => run.result.counting.includes(stone.id));
     for (const stone of counting) drawCountingHalo(ctx, camera, stone, 0);
     for (const stone of run.stones) {
@@ -100,22 +101,6 @@ function drawBestRival(ctx, camera, { nearest }) {
   ctx.arc(tee.x, tee.y, nearest.yellow * camera.scale, 0, Math.PI * 2);
   for (const [width, colour] of [[5.5, 'rgba(17,24,32,0.75)'], [3, TEAM_COLOURS.yellow.main]]) {
     ctx.setLineDash([13, 9]);
-    ctx.lineWidth = width;
-    ctx.strokeStyle = colour;
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawThrownPath(ctx, camera, { path }) {
-  ctx.save();
-  ctx.beginPath();
-  for (const point of path) {
-    const at = camera.toScreen(point.x, point.y);
-    ctx.lineTo(at.x, at.y);
-  }
-  ctx.lineJoin = 'round';
-  for (const [width, colour] of [[9, 'rgba(255,255,255,0.9)'], [4.5, TEAM_COLOURS.red.main]]) {
     ctx.lineWidth = width;
     ctx.strokeStyle = colour;
     ctx.stroke();

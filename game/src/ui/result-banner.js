@@ -1,5 +1,6 @@
-import { distanceToTee } from '../core/sheet.js';
-import { iceName } from './messages.js';
+import { nearestStones } from '../play/same-throw.js';
+import { distanceWords, iceName, takeoutName } from './messages.js';
+import { TEAM_NAMES } from './team-badge.js';
 
 /** The count, told large beside the house while the stones are still being looked at. */
 export class ResultBanner {
@@ -8,22 +9,21 @@ export class ResultBanner {
     this.shown = '';
   }
 
-  update(match, { visible, heading, tellIce }) {
+  /** Only ever filled from a finished count; `decisive` is a last stone, which also tells the score it led to. */
+  update(match, { visible, heading, tellIce, decisive }) {
     this.element.hidden = !visible;
     if (!visible) return;
-    const { team, points } = match.result;
-    const html = `<strong>${heading}</strong><span>${tellIce ? iceName(match) : 'The count'}</span>
-      <b>${team ? `${team === 'red' ? 'Red' : 'Gold'} +${points}` : 'Blank'}</b><em>${nearest(match)}</em>`;
-    this.element.className = team ?? 'blank';
+    const { team, points, level } = match.result;
+    const takeout = decisive && takeoutName(match);
+    const { red, yellow } = distanceWords(nearestStones(match.world.stones));
+    const html = `<strong>${takeout || heading}</strong>
+      <b>${team ? `${TEAM_NAMES[team]} +${points}` : 'Blank'}</b>
+      <span>${takeout ? finalScore(match) : tellIce ? iceName(match) : 'The count'}</span>
+      <em>${red} ${level ? 'level with' : '•'} ${yellow}</em>`;
+    this.element.className = `${team ?? 'blank'}${takeout ? ' takeout' : ''}`;
     if (html !== this.shown) this.element.innerHTML = html;
     this.shown = html;
   }
 }
 
-/** Each side's closest stone, measured from the tee as it lies. */
-function nearest({ world }) {
-  return [['red', 'Red'], ['yellow', 'Gold']].map(([team, name]) => {
-    const distances = world.stones.filter((stone) => stone.team === team && stone.inPlay).map(distanceToTee);
-    return `${name} ${distances.length ? `${Math.min(...distances).toFixed(2)} m` : '–'}`;
-  }).join(' • ');
-}
+const finalScore = ({ score, winner }) => `<i>${score.red}:${score.yellow}</i> ${winner ? `${TEAM_NAMES[winner]} wins` : score.red === score.yellow ? 'Tied' : ''}`;

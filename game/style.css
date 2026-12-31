@@ -55,7 +55,7 @@ body { background: var(--midnight); color: var(--light); font: 14px/1.3 system-u
 #decision p { margin: 4px 0 0; display: grid; align-content: start; }
 #decision b { font-size: 20px; font-style: italic; text-transform: uppercase; white-space: nowrap; }
 #decision span { color: #d3dfe9; font-size: 14.5px; max-width: 235px; }
-#challenge-banner { top: calc(var(--ice-top) + 16px); right: 60px; padding: 9px 18px; font-size: 19px; font-style: italic; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+#challenge-banner { top: calc(var(--ice-top) + 16px); right: 130px; padding: 9px 18px; font-size: 19px; font-style: italic; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 #sheet-map { position: fixed; border-radius: 3px; box-shadow: 0 0 0 3px #111820, 0 3px 12px rgb(12 26 44 / .4); pointer-events: none; }
 #line-score { left: 15px; top: calc(var(--ice-top) + 58px); padding: 4px 10px 6px; }
 
@@ -68,6 +68,11 @@ body { background: var(--midnight); color: var(--light); font: 14px/1.3 system-u
 #result-banner span { padding: 3px 0; color: #111820; background: #dfe7ee; font-size: 26px; line-height: 1.2; }
 #result-banner b { padding: 2px 0 6px; color: #fff; background: var(--side); font-size: 68px; line-height: 1.1; }
 #result-banner.yellow b { color: #17202a; }
+#result-banner.takeout { top: calc(var(--ice-top) + 28px); width: 392px; }
+#result-banner.takeout strong { padding: 9px 0 7px; font-size: 38px; }
+#result-banner.takeout b { font-size: 96px; line-height: 1; padding: 4px 0 10px; }
+#result-banner.takeout span { font-size: 34px; }
+#result-banner i { font-style: inherit; font-size: 1.25em; }
 #result-banner em { padding: 7px 0 8px; font-size: 20px; text-transform: none; }
 
 /* Bottom bar: only what this moment needs */
@@ -224,6 +229,7 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 #same-throw h2 b.yellow { color: #17202a; background: linear-gradient(#ffd45c, #dca11c); }
 #same-throw p { margin: 0; padding: 8px 16px 10px; display: grid; grid-template-columns: auto auto; align-items: center; gap: 4px 22px; background: rgb(17 24 32 / .95); border: 1px solid var(--border); border-radius: 9px; }
 #same-throw p em { grid-column: 1 / -1; font-size: 34px; line-height: 1.15; text-align: center; }
+#same-throw p em span { color: var(--light); font-size: .7em; padding: 0 6px; }
 #same-throw p em u { text-transform: none; text-decoration: none; }
 #same-throw p > span:not(.chip) { font-size: 22px; }
 #same-throw p > span b { font-size: 28px; margin-right: 6px; }

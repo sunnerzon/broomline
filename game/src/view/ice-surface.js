@@ -4,6 +4,7 @@ import {
 import { createRandom } from '../core/random.js';
 import { paintHallLight } from './arena-light.js';
 import { RINK, makeCanvas } from './palette.js';
+import { paintIceLettering, paintVenue } from './venue.js';
 
 const TILE_METRES = 4;
 const TILE_HALF_WIDTH = 2.7;       // a little beyond the view so a camera shake shows board, not a gap
@@ -12,7 +13,6 @@ const PEBBLE_SIZE = 384;
 const LIGHT_PERIOD = 6.4;          // metres between overhead lamp rows
 const LIGHT_PARALLAX = 0.55;       // reflections slide against the ice as the camera moves
 const LIGHT_RESOLUTION = 24;       // px per metre is plenty for soft light
-const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
 
 /** Ice, paint and boards, painted once into tiles along the sheet and then only copied. */
 export class IceSurface {
@@ -104,7 +104,7 @@ export class IceSurface {
     paintBareIce(ctx, from, to);
     paintHouse(ctx, 0, hairline);
     paintHouse(ctx, NEAR_TEE, hairline);
-    if (detailed && this.lettered) paintIceWordmarks(ctx);
+    if (detailed && this.lettered) paintIceLettering(ctx);
     paintLines(ctx, hairline);
     if (detailed) {
       this.paintPebble(ctx, canvas, from * pixelsPerMetre);
@@ -113,7 +113,7 @@ export class IceSurface {
     if (detailed) paintGlints(ctx, from, to);
     if (detailed) paintHallLight(ctx, from, to);
     paintHack(ctx);
-    paintBoards(ctx, hairline);
+    paintVenue(ctx, { from, to, hairline, detailed });
     return canvas;
   }
 
@@ -202,66 +202,6 @@ function paintHack(ctx) {
     ctx.fillStyle = '#46596a';
     for (let i = 0; i < 4; i++) ctx.fillRect(HACK - 0.09 + i * 0.05, side * 0.15 - 0.065, 0.015, 0.13);
   }
-}
-
-function paintIceWordmarks(ctx) {
-  for (const x of [-11.6, -17.4, -23.2]) {
-    ctx.globalAlpha = 0.2;
-    text(ctx, 'BROOMLINE', x, -1.12, 0.42, RINK.ringBlue);
-    text(ctx, 'EVERY SWEEP COUNTS', x, 1.12, 0.2, RINK.ringBlue);
-    ctx.globalAlpha = 1;
-  }
-  // The club's own mark lies on the open ice short of the house, where every last stone comes past.
-  ctx.globalAlpha = 0.5;
-  text(ctx, 'LAST ROCK CLUB', -4.15, 1.42, 0.3, RINK.navy);
-  text(ctx, 'NIGHT FINAL', -4.15, 1.78, 0.2, RINK.hogRed);
-  ctx.globalAlpha = 1;
-}
-
-function paintBoards(ctx, hairline) {
-  const length = SHEET_END - SHEET_START + 1;
-  for (const side of [-1, 1]) {
-    const shade = ctx.createLinearGradient(0, side * SIDE_LINE, 0, side * (SIDE_LINE - 0.16));
-    shade.addColorStop(0, 'rgba(14,42,64,0.4)');
-    shade.addColorStop(1, 'rgba(14,42,64,0)');
-    ctx.fillStyle = shade;
-    ctx.fillRect(SHEET_START, Math.min(side * SIDE_LINE, side * (SIDE_LINE - 0.16)), length, 0.16);
-    ctx.fillStyle = RINK.board;
-    ctx.fillRect(SHEET_START, side < 0 ? -3 : SIDE_LINE, length, 3 - SIDE_LINE);
-    ctx.fillStyle = RINK.boardEdge;
-    const lip = Math.max(0.022, hairline);
-    ctx.fillRect(SHEET_START, side < 0 ? -SIDE_LINE - lip : SIDE_LINE, length, lip);
-  }
-  paintEndBoard(ctx, 2.62, SHEET_END, 1);
-  paintEndBoard(ctx, SHEET_START, -39.75, -1);
-}
-
-/** The padded bumper across the end of the sheet. */
-function paintEndBoard(ctx, from, to, facing) {
-  ctx.fillStyle = RINK.board;
-  ctx.fillRect(from, -3, to - from, 6);
-  const edge = facing > 0 ? from : to;
-  const shade = ctx.createLinearGradient(edge, 0, edge - facing * 0.2, 0);
-  shade.addColorStop(0, 'rgba(14,42,64,0.45)');
-  shade.addColorStop(1, 'rgba(14,42,64,0)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(Math.min(edge, edge - facing * 0.2), -SIDE_LINE, 0.2, SIDE_LINE * 2);
-  ctx.fillStyle = RINK.hogRed;
-  ctx.fillRect(facing > 0 ? edge : edge - 0.045, -3, 0.045, 6);
-}
-
-/** Centred lettering whose size is given in metres. */
-function text(ctx, words, x, y, height, colour) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(height / 72, height / 72);
-  ctx.font = `900 100px ${FONT}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '12px';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = colour;
-  ctx.fillText(words, 0, 36);
-  ctx.restore();
 }
 
 /** Frozen droplets of two sizes, lit from the upper left, wrapping at the edges. */

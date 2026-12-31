@@ -29,7 +29,7 @@ A miss can be retried at once. The list counts what has been solved until the pa
 
 **The match.** 4 ends of 4 stones a side, or 8 ends of 8. The rival rehearses draws, guards and take-outs on the same physics, with its own hand error, and picks by the score, the hammer and the stones left. Ends count by the sport's rules: only the closest side scores, the scoring side gives up the hammer, a blank end keeps it, and a tie goes to an extra end. Distances within 1 mm measure as level: if the closest stones of both sides are level the end is blank, and a further stone level with the rival's best does not count. A free guard zone protects early guards (the first 3 stones of a short end, the first 5 of a long one).
 
-**Sweeping.** Sweeping lowers friction and curl, so the stone runs further and straighter. The crew has energy for a little under half a draw; once it is spent, the brooms stay up until the next stone. Swept ice stays polished until the end is over, losing a little after every stone. The shining lane on the ice is that polish, stronger where there is more of it, read from the same grid the stones run on: full polish takes 5% off the friction and 22% off the curl. The dashed line and ring ahead of a running stone show where it would stop if nobody swept from now on.
+**Sweeping.** Sweeping lowers friction and curl, so the stone runs further and straighter. The crew has energy for a little under half a draw; once it is spent, the brooms stay up until the next stone. Swept ice stays polished until the end is over, losing a little after every stone. The blue lane on the ice is that polish, stronger where there is more of it, read from the same grid the stones run on, and named *Old track* while you aim or slide; what is being swept right now shines paler over it. In numbers: full polish takes 5% off the friction and 22% off the curl. The dashed line and ring ahead of a running stone show where it would stop if nobody swept from now on.
 
 On the last stone of a match, while sweeping still decides the count, two landings are shown instead: where the stone stops if you keep sweeping and where it stops if the brooms come up, each with the count and the match score it would lead to. Both are played out ahead on copies by the same physics and crew; the score at the top changes only when the stones are at rest.
 
@@ -64,9 +64,11 @@ node tests/play-in-browser.mjs takeout          # real mouse and keyboard; needs
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `picture-cover`, `picture-compare` and `picture-hit` (each takes one of the three screenshots) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `picture-cover`, `picture-compare` and `picture-double` (each takes one of the three screenshots) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
 
 ## Design
+
+The hall is the Last Rock Club at its Night Final: graphite boards with a line of lamps, the club's name on the wall behind the house, the front rows of the stands, and its crest under the ice. After a hit, the count shows where each struck stone stood, how it went and, crossed out, which ones left play; a double takeout is named only when two rival stones have really gone.
 
 The camera is always straight overhead. It shows the full width of the sheet for aiming and sliding, moves in just before a hard hit, on to the next one, and for the count, and scales evenly, so stones and rings keep their true sizes. The map appears while aiming and while a stone is far from the house.
 
