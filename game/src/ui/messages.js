@@ -28,6 +28,7 @@ export function stoneNumber(match, challenge) {
 }
 
 function challengeAim(match, challenge) {
+  if (challenge.playsOn) return ['Last stone of the end • your call', 'One point now, or a blank end to keep the hammer.'];
   if (PLAYER_STONES(challenge) === 1) {
     return challenge.history.length
       ? [`Read the ice • ${challenge.goal}`, 'The shining lane is polished: stones run on, and straighter.']
@@ -73,7 +74,7 @@ export function takeoutName({ lastThrow, lastThrownId, world: { stones } }) {
 /** The words beside the match score, from the state of play. */
 export function phaseName({ match, sweepState, isOpening, challenge, comparing, cardOpen, playerThrows }) {
   if (challenge && cardOpen && match.phase === 'ready') return 'Challenge • preview';
-  if (challenge && match.result) return `${iceName(match)} • ${match.result.team ? `${TEAM_NAMES[match.result.team]} ${match.result.points}` : 'blank'}`;
+  if (challenge && !challenge.playsOn && match.result) return `${iceName(match)} • ${match.result.team ? `${TEAM_NAMES[match.result.team]} ${match.result.points}` : 'blank'}`;
   if (comparing) return `Same throw • ${comparing} ice`;
   if (match.phase === 'finished') return 'Match complete';
   if (match.phase === 'endScored') return 'End complete';
@@ -84,6 +85,7 @@ export function phaseName({ match, sweepState, isOpening, challenge, comparing, 
   if (which && sweepState !== 'idle') return `${which} • sweep`;
   if (which && playerThrows) return `${which} • aim`;
   if (sweepState !== 'idle') return match.isFinalStone ? 'Final stone • sweep' : 'Sweep the stone';
+  if (challenge?.playsOn && playerThrows) return 'Score or blank • aim';
   if (cardOpen && isOpening) return 'Last stone';
   if (match.isFinalStone && playerThrows) return 'Final stone • aim';
   return playerThrows ? 'Aim & release' : 'Gold to throw';
@@ -92,7 +94,7 @@ export function phaseName({ match, sweepState, isOpening, challenge, comparing, 
 const OPENING_CHOICES = [{ name: 'Draw +1', note: 'Extra end' }, { name: 'Take-out +2', note: 'Win the match' }];
 
 /** The two choices before a stone: the opening's, or a challenge's routes for this stone. */
-export const choicesFor = (match, challenge) => (challenge
+export const choicesFor = (match, challenge) => (challenge?.playsOn ? ['One point, or the hammer?', challenge.routes[0]] : challenge
   ? [`Goal: ${challenge.goal} • two ways`, challenge.routes[stoneNumber(match, challenge) - 1]]
   : ['Last stone decision', OPENING_CHOICES]);
 
@@ -110,13 +112,13 @@ export const openingCard = {
 
 const scoreLine = (score) => `<span class="score">${score.red} : ${score.yellow}</span>`;
 
-export function endCard(match) {
+export function endCard(match, comment = null) {
   const { result, hammerNext } = match;
   const level = match.score.red === match.score.yellow;
   const title = result.team ? `${TEAM_NAMES[result.team]} scores ${result.points}` : 'No points';
-  const note = result.team
+  const note = comment ?? (result.team
     ? `${result.points === 1 ? 'The counting stone is' : `The ${result.points} counting stones are`} ringed in the house.`
-    : result.level ? 'The two closest stones measure level: a blank end.' : 'No stone is left in the house: a blank end.';
+    : result.level ? 'The two closest stones measure level: a blank end.' : 'No stone is left in the house: a blank end.');
   return {
     label: title,
     body: `<p class="eyebrow">${endLabel(match).replace(' / ', ' of ')} · ${result.team ? 'Complete' : 'Blank end'}</p>
@@ -129,16 +131,24 @@ export function endCard(match) {
   };
 }
 
+/** The end a challenge plays on from: what it left red with for the final end. */
+export function playOnCard(match) {
+  const lead = match.score.red - match.score.yellow;
+  const standing = lead ? `${TEAM_NAMES[lead > 0 ? 'red' : 'yellow']} leads by ${Math.abs(lead)}` : 'The match is level';
+  return endCard(match, `${standing}. ${TEAM_NAMES[match.hammerNext]} throws last in the final end.`);
+}
+
 /** What the stones say about a challenge: solved, or what it still asks for. */
 export function challengeCard(match, challenge, solved, progress, total) {
   const title = solved ? 'Solved' : 'Not this time';
+  const facts = challenge.playsOn ? `<div class="table-frame">${lineScoreTable(match)}</div>` : '';
   return {
     label: `${challenge.name}: ${title}`,
     body: `<p class="eyebrow">Challenge / ${challenge.name}</p>
       <h1 class="${solved ? 'cyan' : ''}">${title}</h1>
-      <span class="score-label">${iceName(match)} • ${resultName(match.result)}</span>
+      <span class="score-label">${challenge.playsOn ? (match.isExtraEnd ? 'Extra end' : 'Final end') : iceName(match)} • ${resultName(match.result)}</span>
       <div class="score-row">${scoreLine(match.score)}<span class="hammer-line cyan">${progress.count} of ${total} complete</span></div>
-      <p>${solved ? lastStoneReport(match) : `The goal: ${challenge.task}`}</p>`,
+      ${facts || `<p>${solved ? lastStoneReport(match) : `The goal: ${challenge.task}`}</p>`}`,
   };
 }
 

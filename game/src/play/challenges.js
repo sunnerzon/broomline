@@ -2,12 +2,14 @@ import { Match } from './match.js';
 import { createLastStoneLayout } from './last-stone.js';
 import { playIceHistory } from './ice-history.js';
 import { MAKE_YOUR_OWN_LINE } from './make-your-own-line.js';
+import { ONE_OR_THE_HAMMER } from './one-or-the-hammer.js';
+import { createStone } from '../core/stone-physics.js';
 
 const redScores = (result) => (result.team === 'red' ? result.points : 0);
 const lastStoneCounts = (match) => match.result.counting.includes(match.lastThrownId);
 
 /**
- * Three problems of one stone and one of two. A challenge says how the sheet starts and what the
+ * Three problems of one stone, one of two, and one that plays on into the final end. A challenge says how the sheet starts and what the
  * finished end must show; whether that happened is read from the stones at rest. Its two routes
  * are advice for the player, found by throwing on the real physics; no code checks for them.
  */
@@ -55,15 +57,17 @@ export const CHALLENGES = [
     isSolved: (match) => redScores(match.result) >= 2,
   },
   MAKE_YOUR_OWN_LINE,
+  ONE_OR_THE_HAMMER,
 ];
 
 export const findChallenge = (id) => CHALLENGES.find((challenge) => challenge.id === id);
 
-/** The challenge as a match at its last stone. `freshIce` leaves the history out, to compare. */
-export function setUpChallenge({ moved, history, removed = [], toCome = 1 }, { freshIce = false } = {}) {
-  const stones = createLastStoneLayout().filter((stone) => !removed.includes(stone.id));
+/** The challenge as a match at its first stone, on its own stones or on the opening's, moved about. `freshIce` leaves the history out, to compare. */
+export function setUpChallenge({ stones: own, moved = {}, history, removed = [], toCome = 1, situation }, { freshIce = false } = {}) {
+  const layout = own?.map((s) => createStone(s.id, s.team, s.x, s.y)) ?? createLastStoneLayout();
+  const stones = layout.filter((stone) => !removed.includes(stone.id));
   for (const stone of stones) Object.assign(stone, moved[stone.id]);
-  return Match.lastStone({ stones, ice: freshIce ? null : playIceHistory(history), toCome });
+  return Match.lastStone({ stones, ice: freshIce ? null : playIceHistory(history), toCome, situation });
 }
 
 /** Which challenges have been solved since the game was opened. */

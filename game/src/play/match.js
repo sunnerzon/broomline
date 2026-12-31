@@ -27,12 +27,14 @@ export class Match {
   /**
    * The last end with red one down and holding the hammer: the opening problem and the challenges.
    * `toCome` counts the stones still to throw: 1 is red's last, 3 is red, gold, red.
+   * `situation` puts another end, score and line score in place of the final end at 1:2.
    */
-  static lastStone({ stones = createLastStoneLayout(), ice = null, toCome = 1 } = {}) {
+  static lastStone({ stones = createLastStoneLayout(), ice = null, toCome = 1, situation = {} } = {}) {
     const match = new Match({ format: 'quick', hammer: 'red' });
-    match.end = match.ends;
-    match.score = { ...LAST_STONE_SCORE };
-    match.lineScore = [
+    const { end = match.ends, score = LAST_STONE_SCORE, lineScore } = situation;
+    match.end = end;
+    match.score = { ...score };
+    match.lineScore = lineScore?.map((entry) => ({ ...entry })) ?? [
       { end: 1, hammer: 'red', team: 'red', points: 1 },
       { end: 2, hammer: 'yellow', team: 'yellow', points: 2 },
       { end: 3, hammer: 'red', team: null, points: 0 },

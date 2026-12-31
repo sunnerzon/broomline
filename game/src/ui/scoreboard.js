@@ -13,7 +13,7 @@ export class Scoreboard {
   update(match, phaseName, { full = false } = {}) {
     this.lineScore.hidden = !full;
     if (full) this.write(this.lineScore, lineScoreTable(match));
-    setText(byId('end-label'), endLabel(match).replaceAll(' / ', '/'));
+    setText(byId('end-label'), endLabel(match).replaceAll(' / ', '/').replace('Extra end', 'Extra'));
     setText(byId('phase-label'), phaseName);
     setText(byId('big-score'), `${match.score.red}:${match.score.yellow}`);
     const holder = match.hammerNext;

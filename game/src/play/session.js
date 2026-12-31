@@ -77,7 +77,13 @@ export class Session {
 
   /** Worth comparing only when the last stone really ran on older polish. */
   get canCompare() {
-    return Boolean(this.challenge && !this.comparison && this.match.result && this.match.lastThrow.polishedMetres > 1);
+    return Boolean(this.challenge && !this.challenge.playsOn && !this.comparison && this.match.result && this.match.lastThrow.polishedMetres > 1);
+  }
+
+  /** The challenge while its own end is on the ice; one that plays on is then an ordinary final end. */
+  get problem() {
+    const { challenge, match } = this;
+    return challenge?.playsOn && match.end !== challenge.situation.end ? null : challenge;
   }
 
   get rivalRandom() {
@@ -144,7 +150,7 @@ export class Session {
   deliver() {
     if (!this.canAim) return;
     // Challenges and the opening go exactly where they are sent; in a match the hand is only human.
-    const shot = this.isOpening || this.challenge ? this.delivery.shot : withHandError(this.delivery.shot, this.random, SKILL.player);
+    const shot = this.isOpening || this.problem ? this.delivery.shot : withHandError(this.delivery.shot, this.random, SKILL.player);
     this.release(shot);
   }
 
@@ -213,7 +219,7 @@ export class Session {
     this.outlook = null;
     if (violated) this.events.guardRestored(this.slidingTeam);
     if (result && this.comparison) this.comparison.runs[this.comparison.ice] = recordRun(this.match, this.paths.of(this.match.lastThrownId));
-    else if (result && this.challenge) this.challengeSolved = this.progress.record(this.challenge, this.match);
+    else if (result && this.challenge && !(this.challenge.playsOn && this.match.phase === 'endScored')) this.challengeSolved = this.progress.record(this.challenge, this.match);
     if (result) this.events.endScored(result);
     else this.beginTurn();
   }

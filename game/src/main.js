@@ -13,7 +13,7 @@ import { centreCard, layoutStage, placeInterface } from './ui/stage-layout.js';
 import { bindPicker, pickerCard } from './ui/challenge-picker.js';
 import { CHALLENGES } from './play/challenges.js';
 import { callForWeight } from './play/delivery.js';
-import { CUES, challengeCard, choicesFor, comparisonCard, endCard, finalCard, openingCard, phaseName } from './ui/messages.js';
+import { CUES, challengeCard, choicesFor, comparisonCard, endCard, finalCard, openingCard, phaseName, playOnCard } from './ui/messages.js';
 import { setText } from './ui/set-text.js';
 import { RING_RADII } from './core/sheet.js';
 
@@ -85,10 +85,11 @@ function seedFromPage() {
 function showReport() {
   const { match } = session;
   const { result } = match;
-  if (session.challenge) return showChallengeResult();
   const finished = match.phase === 'finished';
+  if (session.challenge && (finished || !session.challenge.playsOn)) return showChallengeResult();
   if (finished) audio[match.winner === PLAYER ? 'win' : 'lose']();
   else audio.score(result.points, result.team === PLAYER);
+  if (session.problem) return openCard(playOnCard(match), playOnOptions());
   openCard(finished ? finalCard(match) : endCard(match), finished ? matchOptions() : endOptions(match));
 }
 
@@ -97,6 +98,12 @@ function endOptions(match) {
   const challenges = { name: 'Tactical challenges', wide: true, run: () => openPicker() };
   return session.isOpening ? [next, { name: 'Try the last stone again', wide: true, run: restartOpening }, challenges] : [next, challenges];
 }
+
+/** After the choice between a point and the hammer: play what it led to, or choose again. */
+const playOnOptions = () => [
+  { name: 'Play the final end', run: () => session.continueToNextEnd() },
+  { name: 'Choose again', wide: true, run: () => setOutChallenge(session.challenge.id) },
+];
 
 function matchOptions() {
   return [
@@ -286,9 +293,9 @@ function updateInterface(dt) {
   const cardOpen = card.isOpen;
   if (sweepState === 'spent') announce(CUES.spent, Infinity);
   if (cueHold > 0) cueHold -= dt;
-  else cue.say(match.throwing === PLAYER ? CUES.aim(match, session.challenge) : CUES.rivalThinking);
-  const choosing = (session.isOpening || session.challenge) && canAim && !cardOpen;
-  if (choosing) cue.offer(...choicesFor(match, session.challenge));
+  else cue.say(match.throwing === PLAYER ? CUES.aim(match, session.problem) : CUES.rivalThinking);
+  const choosing = (session.isOpening || session.problem) && canAim && !cardOpen;
+  if (choosing) cue.offer(...choicesFor(match, session.problem));
   cue.update({
     showDecision: choosing,
     stones: match.world.stones,
@@ -297,13 +304,13 @@ function updateInterface(dt) {
   const previewing = cardOpen && session.challenge && match.phase === 'ready';
   banner.hidden = !previewing;
   if (previewing) setText(banner, `${session.challenge.name} • ${session.challenge.goal}`);
-  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.challenge, comparing: session.comparison?.ice, cardOpen, playerThrows: match.throwing === PLAYER });
+  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.problem, comparing: session.comparison?.ice, cardOpen, playerThrows: match.throwing === PLAYER });
   scoreboard.update(match, phase, { full: mapPinned && !cardOpen && !match.result });
   sheetMap.hidden = !mapShown();
   resultBanner.update(match, {
     visible: Boolean(match.result) && !isCovered(),
-    heading: session.comparison ? 'Same throw' : session.challenge ? 'Last stone' : endLabel(match),
-    tellIce: Boolean(session.challenge),
+    heading: session.comparison ? 'Same throw' : session.challenge && !session.challenge.playsOn ? 'Last stone' : endLabel(match),
+    tellIce: Boolean(session.challenge && !session.challenge.playsOn),
     decisive: !session.comparison && match.end >= match.ends,
   });
   controls.update({

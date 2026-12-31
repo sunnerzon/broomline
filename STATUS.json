@@ -1,13 +1,13 @@
 {
-  "phase": "Round 11: a cover from a whole real match, where sweeping decides the title",
+  "phase": "R3 prototype on branch r3-shared-ice: One or the Hammer; the selected entry on master is untouched",
   "done": [
-    "Cover: end 4 of a real quick match at 2:2; swept on, Red wins 3:2; brooms up, Gold wins 2:4",
-    "Both endings played out from the same match by mouse and keyboard, and equal to the two landings shown",
-    "Landing tags tell wins, ties or loses larger; lamps and the stands a little clearer",
-    "Same throw and double takeout pictures kept, taken again with the same light",
-    "Rules, physics, rival and challenges unchanged"
+    "Searched for a lane-or-guard choice: Gold does use Red's lane, but sweeping first has no return of its own",
+    "So the agreed fallback: end 3 of 4, Red 2:1 with hammer, one stone: take one point or blank the end",
+    "Both choices play on into a real final end against the ordinary rival; only a match win solves it",
+    "Top bar no longer covers the words for an extra end",
+    "Physics, rules, rival, cover and pictures unchanged"
   ],
   "current": "Waiting for review",
   "blockers": [],
-  "tests": "Headless 34/34; 11 browser scenarios and both title endings pass; no console errors or outside requests"
+  "tests": "Headless 39/39; 13 browser scenarios and both title endings pass; no console errors or outside requests"
 }

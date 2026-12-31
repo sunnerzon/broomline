@@ -16,7 +16,7 @@
 
 The layout is fixed and no result is scripted. Every outcome comes from the stones at rest.
 
-**Tactical challenges.** Three problems of one stone and one of two. The goal is judged from the stones at rest, and each has at least two different ways, named on the ice with what they risk.
+**Tactical challenges.** Three problems of one stone, one of two, and one that plays on into the final end. The goal is judged from the stones at rest, and each has at least two different ways, named on the ice with what they risk.
 
 - *Around the Guard*: score exactly 1 with your last stone. Curl wide of the guards, which asks for exact weight, or take the other turn through the gap between them. Two points do not solve it.
 - *Read the Ice*: an earlier stone has been thrown and swept, and its path is still polished. Score exactly 1 with your last stone. Go softer along that path, or take the other turn on the fresh side with more weight and more curl.
@@ -24,6 +24,8 @@ The layout is fixed and no result is scripted. Every outcome comes from the ston
 - *Make Your Own Line*: two stones. The first one is swept to polish a lane, Gold really answers it, and the last stone can use the lane. Score 1 or more. It is an ordinary match joined three stones from the end: the same rival, the same ice, the same count.
 
 After a last stone that ran on polish, the result offers *Same throw, fresh ice*: the same stones, broom, weight, turn and sweeping on ice nobody has swept. *Same throw, polished ice* then repeats it on the ice it really ran on. *See both side by side* puts the two finished throws next to each other at one scale, each with its own ice, path, count, distances, match score and hammer. In the browser test, an unswept last stone on the player's own lane stops 0.12 m from the tee and scores 1. The same throw on fresh ice stops 0.62 m away and Gold scores 2. In a challenge Gold's hand is seeded, so the same first stone meets the same reply.
+
+*One or the Hammer* starts in the end before the last: Red leads 2:1, holds the hammer and has one stone, with Gold on the tee. Tap Gold away and stay, and it is 3:1, but Gold throws last in the final end. Hit hard so that both stones roll out, and it stays 2:1 with the hammer still Red's. The final end is then played in full against the ordinary rival, and only winning the match solves it. The point is the safer stone and the hammer is worth more: thrown with a rough aim (weight within 3, broom within 10 cm), the tap scored 100 times in 100 and the blank came off 72 times, the other 28 giving Gold a steal. With the game's own skip calling both sides, Red then won 56 of 65 final ends begun at 3:1 without the hammer and 59 of 63 begun at 2:1 with it.
 
 A miss can be retried at once. The list counts what has been solved until the page is closed. A match left between two ends for the challenges can be resumed from the list.
 
@@ -65,7 +67,7 @@ node tests/play-for-the-title.mjs sweep         # a whole match to a level last 
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `old-track` (a last stone on polish an earlier one left), `picture-compare` and `picture-double` (each takes one of the screenshots) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `hammer-one` and `hammer-blank` (a point or a blank end, then the final end to its finish), `old-track` (a last stone on polish an earlier one left), `picture-compare` and `picture-double` (each takes one of the screenshots) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
 
 `play-for-the-title.mjs` takes the first screenshot. It plays a whole quick match with a fixed seed, throwing loosely on purpose when ahead, to a last stone at 2:2. Swept on, Red wins 3:2; with the brooms up, Gold wins 2:4. Both endings are played out and must match what the picture says.
 
