@@ -13,7 +13,7 @@ export class StonePaths {
 
   /** Call after each physics step; `delivered` is the thrown stone, any other that moves was struck. */
   note(stones, delivered, contacts = []) {
-    for (const { x, y, force } of contacts) this.contacts.push({ x, y, force });
+    for (const { a, b, x, y, force } of contacts) this.contacts.push({ a, b, x, y, force });
     for (const stone of stones) {
       const run = this.runs.get(stone.id);
       if (!stone.moving && !run) continue;
@@ -29,6 +29,12 @@ export class StonePaths {
 
   of(id) {
     return this.runs.get(id)?.points ?? [];
+  }
+
+  /** The stones that `id` itself ran into, in order. */
+  metBy(id) {
+    const met = this.contacts.filter(({ a, b }) => a === id || b === id).map(({ a, b }) => (a === id ? b : a));
+    return [...new Set(met)];
   }
 
   get struck() {

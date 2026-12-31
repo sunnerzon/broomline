@@ -12,19 +12,28 @@ export function beforeLastThrow(lastThrow, ice) {
   return Match.lastStone({ stones, ice: ice?.copy() ?? null });
 }
 
+export const LEAST_SWEEP = 200; // steps, two seconds on the ice: less hardly moves a stone
+
+/** Whether a throw was swept early or late: which of a challenge's two starting places is the nearer. */
+export const sweepTime = ({ from }, { early, late }) => (from < (early + late) / 2 ? 'early' : 'late');
+
 /** How far each side's closest stone lies from the tee; Infinity when it has none left in play. */
 export const nearestStones = (stones) => Object.fromEntries(TEAMS.map((team) => [
   team, Math.min(...stones.filter((stone) => stone.team === team && stone.inPlay).map(distanceToTee)),
 ]));
 
 /** Everything a finished throw left behind, copied so that a later throw cannot change it. */
-export function recordRun(match, path) {
+export function recordRun(match, paths) {
   const stones = match.world.stones.map((stone) => ({ ...stone }));
   return {
     shot: match.lastThrow.shot,
     ice: match.lastThrow.ice.copy(), // as it lay when the stone was released
     stones,
-    path: path.map((point) => ({ ...point })),
+    path: paths.of(match.lastThrownId).map((point) => ({ ...point })),
+    struck: paths.struck.map((run) => ({ ...run, points: run.points.map((point) => ({ ...point })) })),
+    contacts: paths.contacts.map((contact) => ({ ...contact })),
+    met: paths.metBy(match.lastThrownId),
+    sweep: { ...match.lastThrow.sweep },
     thrownId: match.lastThrownId,
     result: match.result,
     nearest: nearestStones(stones),

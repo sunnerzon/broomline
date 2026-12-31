@@ -42,7 +42,7 @@ const session = new Session({
   turnBegan() { counting = []; },
   rivalCalled(plan) { announce(CUES.rivalCall(plan), Infinity); },
   stoneReleased(team) {
-    if (session.comparison) announce(CUES.sameThrow(session.comparison.ice), Infinity);
+    if (session.comparison) announce(CUES.sameThrow(session.comparison.way), Infinity);
     else if (team === PLAYER) announce(CUES.slide(session.match.isFinalStone, shotName()), Infinity);
     audio.release();
     renderer.trail.fade(0.8);
@@ -142,26 +142,28 @@ function showChallengeResult() {
   const forward = next && { name: 'Next challenge', detail: next.name, run: () => setOutChallenge(next.id) };
   const actions = !challengeSolved ? [retry, { ...list, wide: true, run: () => openPicker(challenge.id) }]
     : forward ? [forward, retry, list] : [list, { ...retry, wide: true }];
-  const otherIce = comparison?.ice === 'fresh' ? 'polished' : 'fresh';
-  if (comparison || session.canCompare) actions.push({ name: `Same throw, ${otherIce} ice`, wide: true, run: () => throwAgain(otherIce) });
+  const otherTime = comparison?.kind === 'timing' ? (comparison.way === 'late' ? 'early' : 'late') : session.otherTime;
+  const otherIce = comparison?.way === 'fresh' ? 'polished' : 'fresh';
+  if (otherTime) actions.push({ name: `Same throw, swept ${otherTime}`, wide: true, run: () => again(() => session.sweepAgain(otherTime)) });
+  else if (comparison || session.canCompare) actions.push({ name: `Same throw, ${otherIce} ice`, wide: true, run: () => again(() => session.throwAgain(otherIce)) });
   if (session.bothRuns) actions.unshift({ name: 'See both side by side', run: showSideBySide });
   openCard(comparison ? comparisonCard(session.bothRuns) : challengeCard(match, challenge, challengeSolved, progress, CHALLENGES.length), actions);
 }
 
 /** Both runs of the compared throw at once; closing it brings the result card back. */
 function showSideBySide() {
-  const { polished, fresh } = session.bothRuns;
-  renderer.sideBySide.show([polished, fresh]);
-  sameThrow.open({ polished, fresh }, () => {
+  const runs = session.bothRuns;
+  renderer.sideBySide.show(Object.values(runs), { withLanes: session.comparison.kind === 'timing' });
+  sameThrow.open(runs, () => {
     renderer.sideBySide.show(null);
     showChallengeResult();
   });
 }
 
-function throwAgain(ice) {
+function again(throwIt) {
   renderer.trail.clear();
   counting = [];
-  session.throwAgain(ice);
+  throwIt();
 }
 
 function returnToMatch() {
@@ -304,7 +306,7 @@ function updateInterface(dt) {
   const previewing = cardOpen && session.challenge && match.phase === 'ready';
   banner.hidden = !previewing;
   if (previewing) setText(banner, `${session.challenge.name} • ${session.challenge.goal}`);
-  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.problem, comparing: session.comparison?.ice, cardOpen, playerThrows: match.throwing === PLAYER });
+  const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.problem, comparing: session.comparison?.way, cardOpen, playerThrows: match.throwing === PLAYER });
   scoreboard.update(match, phase, { full: mapPinned && !cardOpen && !match.result });
   sheetMap.hidden = !mapShown();
   resultBanner.update(match, {

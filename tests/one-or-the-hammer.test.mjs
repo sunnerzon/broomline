@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { weightForSpeed } from '../game/src/core/shot-solver.js';
 import { ONE_OR_THE_HAMMER } from '../game/src/play/one-or-the-hammer.js';
+import { nextHammer } from '../game/src/core/curling-rules.js';
 import { Session } from '../game/src/play/session.js';
 import { SKILL, planShot } from '../game/src/play/skip-ai.js';
 
@@ -32,6 +33,14 @@ test('a point gives gold the hammer, a blank end leaves it with red, a miss give
   assert.deepEqual(after(TAKE_ONE), ['red', 1, '3:1', 'yellow', 'endScored']);
   assert.deepEqual(after(BLANK), [null, 0, '2:1', 'red', 'endScored']);
   assert.deepEqual(after({ weight: 0.48, broomY: 0, turn: 1 }), ['yellow', 1, '2:2', 'red', 'endScored']);
+});
+
+test('the ends already played pass the hammer on by the rules, up to the end on the ice', () => {
+  const { situation } = ONE_OR_THE_HAMMER;
+  const hammers = [...situation.lineScore.map(({ hammer }) => hammer), open().match.hammer];
+  situation.lineScore.forEach((end, i) => assert.equal(nextHammer(end.hammer, end), hammers[i + 1], `end ${end.end}`));
+  const total = (team) => situation.lineScore.reduce((sum, end) => sum + (end.team === team ? end.points : 0), 0);
+  assert.deepEqual({ red: total('red'), yellow: total('yellow') }, situation.score);
 });
 
 test('the point is the safer stone; the blank end asks for a better one', () => {

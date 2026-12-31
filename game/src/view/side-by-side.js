@@ -4,12 +4,13 @@ import { RINK, TEAM_COLOURS, makeCanvas } from './palette.js';
 import { PolishLayer } from './polish-layer.js';
 import { drawCountingHalo, drawMeasure } from './shot-guides.js';
 import { drawStone } from './stone-art.js';
-import { drawThrownPath } from './throw-story.js';
+import { drawContact, drawStruckPath, drawThrownPath } from './throw-story.js';
 
 const HALF_METRES = { x: 4.3, y: 5.4 }; // each half shows at least this much, the whole house in it
 const HOUSE_RIGHT_EDGE = 2.0;
 const HOUSE_LOWER = 9;                  // px below the middle: the upper plate is the taller one
 const DIVIDER = 6;
+const LANE_STRIP = { height: 62, metres: 6 }; // room above each house for the whole sheet in small
 
 /**
  * Two finished throws beside each other, to the same scale and framed alike. Each half is painted
@@ -24,8 +25,12 @@ export class SideBySide {
     this.key = '';
   }
 
-  /** `runs` in the order they stand, left then right; null closes the view. */
-  show(runs) {
+  /**
+   * `runs` in the order they stand, left then right; null closes the view. `withLanes` leaves room
+   * above for a small sheet and tells what each stone ran into in place of the circle of gold's best.
+   */
+  show(runs, { withLanes = false } = {}) {
+    this.withLanes = withLanes;
     this.runs = runs;
     this.picture = null;
   }
@@ -44,14 +49,15 @@ export class SideBySide {
     const ctx = picture.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const half = (width - DIVIDER) / 2;
-    const scale = Math.min(half / HALF_METRES.x, height / HALF_METRES.y);
+    const top = this.withLanes ? LANE_STRIP.height : 0;
+    const scale = Math.min(half / HALF_METRES.x, (height - top) / (this.withLanes ? LANE_STRIP.metres : HALF_METRES.y));
     this.runs.forEach((run, index) => {
       const viewport = { x: index * (half + DIVIDER), y: 0, width: half, height };
       ctx.save();
       ctx.beginPath();
       ctx.rect(viewport.x, 0, half, height);
       ctx.clip();
-      this.paintRun(ctx, new FixedCamera(viewport, scale, dpr), run, this.polish[index], dpr);
+      this.paintRun(ctx, new FixedCamera(viewport, scale, dpr, top), run, this.polish[index], dpr);
       ctx.restore();
     });
     ctx.fillStyle = RINK.board;
@@ -65,28 +71,30 @@ export class SideBySide {
     this.ice.draw(ctx, camera, dpr);
     polish.read(run.ice);
     polish.draw(ctx, camera, 'main', dpr);
-    drawBestRival(ctx, camera, run);
+    if (this.withLanes) for (const struck of run.struck) drawStruckPath(ctx, camera, struck);
+    else drawBestRival(ctx, camera, run);
     drawThrownPath(ctx, camera, run.path, 'red');
+    if (this.withLanes) for (const contact of run.contacts) drawContact(ctx, camera, contact);
     const counting = run.stones.filter((stone) => run.result.counting.includes(stone.id));
     for (const stone of counting) drawCountingHalo(ctx, camera, stone, 0);
     for (const stone of run.stones) {
       const at = camera.toScreen(stone.x, stone.y);
       drawStone(ctx, stone, at.x, at.y, STONE_RADIUS * camera.scale, dpr);
     }
-    for (const stone of counting) drawMeasure(ctx, camera, stone);
+    if (!this.withLanes) for (const stone of counting) drawMeasure(ctx, camera, stone);
   }
 }
 
 /** The still view of one half: the same mapping as the live camera, standing at one place. */
 class FixedCamera {
-  constructor(viewport, scale, dpr) {
+  constructor(viewport, scale, dpr, top) {
     this.viewport = viewport;
     this.scale = scale;
     this.paintScale = scale;
     this.restingScales = [scale];
     const snap = (value) => Math.round(value * dpr) / dpr;
     this.originX = snap(viewport.x + viewport.width - HOUSE_RIGHT_EDGE * scale);
-    this.originY = snap(viewport.height / 2 + HOUSE_LOWER);
+    this.originY = snap((viewport.height + top) / 2 + HOUSE_LOWER);
   }
 
   toScreen(x, y) { return { x: this.originX + x * this.scale, y: this.originY + y * this.scale }; }

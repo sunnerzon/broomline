@@ -5,7 +5,7 @@ import { createRandom } from '../core/random.js';
 import { Delivery, withHandError } from './delivery.js';
 import { ChallengeProgress, findChallenge, setUpChallenge } from './challenges.js';
 import { Match } from './match.js';
-import { beforeLastThrow, recordRun } from './same-throw.js';
+import { LEAST_SWEEP, beforeLastThrow, recordRun, sweepTime } from './same-throw.js';
 import { SKILL, planShot, releaseForSweepers, rivalWantsSweep } from './skip-ai.js';
 import { StonePaths } from './stone-paths.js';
 import { sweepOutlook } from './sweep-outlook.js';
@@ -62,22 +62,46 @@ export class Session {
    * or on 'fresh' ice without any polish. Everything else is the same both times.
    */
   throwAgain(ice) {
-    this.comparison ??= { lastThrow: this.match.lastThrow, runs: { polished: recordRun(this.match, this.paths.of(this.match.lastThrownId)) } };
-    const { lastThrow } = this.comparison;
-    this.comparison.ice = ice;
-    this.match = beforeLastThrow(lastThrow, ice === 'polished' ? lastThrow.ice : null);
-    this.release(lastThrow.shot);
+    this.compare('ice', 'polished', ice, ice === 'polished' ? this.throwToCompare.ice : null);
   }
 
-  /** The same throw as it ended on both kinds of ice, once both have been played. */
+  /**
+   * Throws the last stone again on the same ice with as many steps of sweeping, begun at the
+   * challenge's 'early' or 'late' place. The way the player swept it is repeated step for step.
+   */
+  sweepAgain(when) {
+    this.compare('timing', sweepTime(this.throwToCompare.sweep, this.challenge.timing), when, this.throwToCompare.ice);
+  }
+
+  get throwToCompare() {
+    return this.comparison?.lastThrow ?? this.match.lastThrow;
+  }
+
+  compare(kind, own, way, ice) {
+    this.comparison ??= { kind, own, lastThrow: this.match.lastThrow, runs: { [own]: recordRun(this.match, this.paths) } };
+    this.comparison.way = way;
+    this.match = beforeLastThrow(this.comparison.lastThrow, ice);
+    this.release(this.comparison.lastThrow.shot);
+  }
+
+  /** The same throw as it ended both ways, once both have been played. */
   get bothRuns() {
-    const { polished, fresh } = this.comparison?.runs ?? {};
-    return polished && fresh ? { polished, fresh } : null;
+    const { runs, kind } = this.comparison ?? {};
+    const ways = kind === 'timing' ? ['early', 'late'] : ['polished', 'fresh'];
+    return ways.every((way) => runs?.[way]) ? Object.fromEntries(ways.map((way) => [way, runs[way]])) : null;
   }
 
-  /** Worth comparing only when the last stone really ran on older polish. */
+  /** Worth comparing on other ice only when the last stone really ran on older polish. */
   get canCompare() {
     return Boolean(this.challenge && !this.challenge.playsOn && !this.comparison && this.match.result && this.match.lastThrow.polishedMetres > 1);
+  }
+
+  /** The other time to sweep a challenge's last stone, once it has really been swept; else null. */
+  get otherTime() {
+    if (!this.challenge?.timing || this.comparison || !this.match.result) return null;
+    const { sweep } = this.match.lastThrow;
+    if (sweep.steps < LEAST_SWEEP) return null;
+    return sweepTime(sweep, this.challenge.timing) === 'early' ? 'late' : 'early';
   }
 
   /** The challenge while its own end is on the ice; one that plays on is then an ordinary final end. */
@@ -198,8 +222,16 @@ export class Session {
   }
 
   wantsSweep() {
-    if (this.comparison) return this.comparison.lastThrow.swept[this.match.lastThrow.swept.length] ?? false;
+    if (this.comparison) return this.sweptAgain();
     return this.slidingTeam === PLAYER ? this.sweepRequested : this.rivalSweeps;
+  }
+
+  /** A repeated throw is swept at the moments of the first, or begun elsewhere for as many steps. */
+  sweptAgain() {
+    const { kind, own, way, lastThrow } = this.comparison;
+    const { lastThrow: now, world: { delivered } } = this.match;
+    if (kind === 'ice' || way === own) return lastThrow.swept[now.swept.length] ?? false;
+    return delivered?.x >= this.challenge.timing[way] && now.sweep.steps < lastThrow.sweep.steps;
   }
 
   /** The skip's eye: where the stone will stop from here, what sweeping would change, and whether the rival should sweep. */
@@ -218,7 +250,7 @@ export class Session {
     this.projected = null;
     this.outlook = null;
     if (violated) this.events.guardRestored(this.slidingTeam);
-    if (result && this.comparison) this.comparison.runs[this.comparison.ice] = recordRun(this.match, this.paths.of(this.match.lastThrownId));
+    if (result && this.comparison) this.comparison.runs[this.comparison.way] = recordRun(this.match, this.paths);
     else if (result && this.challenge && !(this.challenge.playsOn && this.match.phase === 'endScored')) this.challengeSolved = this.progress.record(this.challenge, this.match);
     if (result) this.events.endScored(result);
     else this.beginTurn();

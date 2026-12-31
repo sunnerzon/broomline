@@ -92,7 +92,7 @@ export class Match {
     this.protected = this.guardZoneOpen ? protectedGuards(this.world.stones, team) : [];
     const stone = createStone(`${team}-e${this.end}-${this.delivered + 1}`, team, 0, 0);
     this.lastThrownId = stone.id;
-    this.lastThrow = { shot, before: this.before, swept: [], ice: this.world.ice.copy(), polishedMetres: 0 };
+    this.lastThrow = { shot, before: this.before, swept: [], sweep: { steps: 0, from: null, to: null }, ice: this.world.ice.copy(), polishedMetres: 0 };
     this.world.deliver(stone, shot);
     this.crew.rest();
     this.phase = 'sliding';
@@ -102,16 +102,22 @@ export class Match {
   /** Advances one physics step. Returns what happened once every stone is at rest, else null. */
   step(sweepRequested) {
     if (this.phase !== 'sliding') return null;
-    const swept = this.crew.work(sweepRequested, this.world.delivered);
+    const { delivered } = this.world;
+    const swept = this.crew.work(sweepRequested, delivered);
     this.recordThrow(swept);
     this.world.step(swept);
+    if (swept) this.lastThrow.sweep.to = delivered.x;
     return this.world.isMoving ? null : this.finishDelivery();
   }
 
-  /** Keeps what it takes to throw this stone again, and how much older polish it ran on. */
+  /** Keeps what it takes to throw this stone again, how long and where it was swept, and how much older polish it ran on. */
   recordThrow(swept) {
     const { lastThrow, world: { delivered } } = this;
     lastThrow.swept.push(swept);
+    if (swept) {
+      lastThrow.sweep.steps++;
+      lastThrow.sweep.from ??= delivered.x;
+    }
     if (delivered.moving && lastThrow.ice.at(delivered.x, delivered.y) > POLISH_THAT_TELLS) {
       lastThrow.polishedMetres += Math.hypot(delivered.vx, delivered.vy) * STEP;
     }

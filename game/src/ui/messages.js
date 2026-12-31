@@ -1,6 +1,7 @@
 import { endLabel, lineScoreTable } from './scoreboard.js';
 import { TEAM_NAMES, teamMark } from './team-badge.js';
 import { distanceToTee } from '../core/sheet.js';
+import { STEP } from '../core/stone-physics.js';
 
 const RIVAL_CALLS = {
   draw: ['Gold calls a draw', 'A stone to rest in the rings.'],
@@ -8,13 +9,18 @@ const RIVAL_CALLS = {
   takeout: ['Gold calls a take-out', 'A hard stone to remove one of yours.'],
 };
 
+/** What each of two compared runs is called. */
+export const WAY_NAMES = { polished: 'Polished ice', fresh: 'Fresh ice', early: 'Swept early', late: 'Swept late' };
+
+const sameThrowOnIce = (ice) => [`Same throw • ${ice} ice`, `Same broom, weight, turn and sweeping${ice === 'fresh' ? '. No polish.' : ', same polish.'}`];
+
 export const CUES = {
   aim: (match, challenge) => (challenge ? challengeAim(match, challenge) : ['Your stone • aim', 'Move the broom, pull left for weight, let go to throw.']),
   slide: (final, name) => [final ? `Last stone • ${name}` : 'Hold space to sweep', final ? 'Hold SPACE: further and straighter.' : 'It runs further and straighter.'],
   spent: ['Sweepers are spent', 'Brooms stay up until the next stone.'],
   rivalThinking: ['Gold to throw', 'Their skip is reading the ice.'],
   rivalCall: (plan) => RIVAL_CALLS[plan.kind],
-  sameThrow: (ice) => [`Same throw • ${ice} ice`, `Same broom, weight, turn and sweeping${ice === 'fresh' ? '. No polish.' : ', same polish.'}`],
+  sameThrow: (way) => (way === 'early' || way === 'late' ? [`Same throw • swept ${way}`, 'Same broom, weight and turn, as long a sweep. Only its start moves.'] : sameThrowOnIce(way)),
   guardRestored: ['Free guard zone', 'Too early to remove a guard: it goes back, the thrown stone comes off.'],
   counting: ['Counting the end', 'Stones closer than the rival’s best one score.'],
 };
@@ -32,7 +38,7 @@ function challengeAim(match, challenge) {
   if (PLAYER_STONES(challenge) === 1) {
     return challenge.history.length
       ? [`Read the ice • ${challenge.goal}`, 'The shining lane is polished: stones run on, and straighter.']
-      : [`${challenge.name} • ${challenge.goal}`, `${challenge.hint} One stone, no reply.`];
+      : [`${challenge.name} • ${challenge.goal}`, challenge.advice ?? `${challenge.hint} One stone, no reply.`];
   }
   return stoneNumber(match, challenge) === 1
     ? ['Stone 1 of 2 • Make a lane', 'Swept ice stays polished for your last stone.']
@@ -75,7 +81,7 @@ export function takeoutName({ lastThrow, lastThrownId, world: { stones } }) {
 export function phaseName({ match, sweepState, isOpening, challenge, comparing, cardOpen, playerThrows }) {
   if (challenge && cardOpen && match.phase === 'ready') return 'Challenge • preview';
   if (challenge && !challenge.playsOn && match.result) return `${iceName(match)} • ${match.result.team ? `${TEAM_NAMES[match.result.team]} ${match.result.points}` : 'blank'}`;
-  if (comparing) return `Same throw • ${comparing} ice`;
+  if (comparing) return `Same throw • ${WAY_NAMES[comparing].toLowerCase()}`;
   if (match.phase === 'finished') return 'Match complete';
   if (match.phase === 'endScored') return 'End complete';
   if (sweepState === 'rival-sweeping') return 'Gold sweeping';
@@ -152,16 +158,26 @@ export function challengeCard(match, challenge, solved, progress, total) {
   };
 }
 
-/** The same throw on both kinds of ice, each with the count it really led to. */
-export function comparisonCard({ polished, fresh }) {
-  const same = polished.result.team === fresh.result.team && polished.result.points === fresh.result.points;
+const secondsSwept = ({ steps }) => `${(steps * STEP).toFixed(1)} s`;
+
+/** How long two compared runs were swept: one figure when it was exactly as long, else each its own. */
+export const sweptWords = ({ early, late }) => (early.sweep.steps === late.sweep.steps
+  ? { same: true, text: `${secondsSwept(early.sweep)} of sweeping both times` }
+  : { same: false, text: `swept ${secondsSwept(early.sweep)} early, ${secondsSwept(late.sweep)} late` });
+
+/** The same throw both ways, on two kinds of ice or swept at two times, each with the count it really led to. */
+export function comparisonCard(runs) {
+  const [[one, first], [two, second]] = Object.entries(runs);
+  const timing = one === 'early';
+  const same = first.result.team === second.result.team && first.result.points === second.result.points;
+  const row = (way, { result }) => `<div class="option"><b>${timing ? WAY_NAMES[way] : WAY_NAMES[way].replace(' ice', '')}</b><span class="${result.team ?? ''}">${resultName(result)}</span></div>`;
   return {
-    label: 'The same throw on two kinds of ice',
-    body: `<p class="eyebrow">Same throw, two kinds of ice</p>
-      <h1>${same ? 'Same count' : 'The ice decided'}</h1>
-      <div class="option"><b>Polished</b><span class="${polished.result.team ?? ''}">${resultName(polished.result)}</span></div>
-      <div class="option"><b>Fresh</b><span class="${fresh.result.team ?? ''}">${resultName(fresh.result)}</span></div>
-      <p>Same stones, broom, weight, turn and sweeping. Only the polish is gone.</p>`,
+    label: timing ? 'The same throw swept at two times' : 'The same throw on two kinds of ice',
+    body: `<p class="eyebrow">Same throw, ${timing ? 'two times to sweep' : 'two kinds of ice'}</p>
+      <h1>${same ? 'Same count' : timing ? 'The timing decided' : 'The ice decided'}</h1>
+      ${row(one, first)}
+      ${row(two, second)}
+      <p>${timing ? `Same stones, broom, weight and turn; ${sweptWords(runs).text}.` : 'Same stones, broom, weight, turn and sweeping. Only the polish is gone.'}</p>`,
   };
 }
 

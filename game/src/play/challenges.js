@@ -52,6 +52,8 @@ export const CHALLENGES = [
     ]],
     goal: 'Score +2',
     task: 'Score 2 or more and win the match.',
+    advice: 'Swept early or late, the same throw can hit another stone.',
+    timing: { early: -28, late: -16 }, // where the same sweeping starts when the throw is tried the other way
     moved: { 'red-corner': { x: -0.95, y: 0.74 }, 'yellow-wing-guard': { x: -2.9, y: -0.8 } },
     history: [],
     isSolved: (match) => redScores(match.result) >= 2,

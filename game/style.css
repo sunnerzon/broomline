@@ -233,9 +233,18 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 #same-throw p em u { text-transform: none; text-decoration: none; }
 #same-throw p > span:not(.chip) { font-size: 22px; }
 #same-throw p > span b { font-size: 28px; margin-right: 6px; }
+/* Swept at two times: a whole small sheet above each house, blue where the brooms were down */
+#same-throw .lane { position: relative; width: calc(100% - 24px); height: 46px; margin-bottom: 8px; flex: none; overflow: hidden; border: 2px solid #e8eef4; border-radius: 6px; background: linear-gradient(#0000 21px, #7e93a6 21px 22px, #0000 22px), #dbe7f0; font-style: normal; }
+#same-throw .lane .house { position: absolute; top: 50%; aspect-ratio: 1; border-radius: 50%; transform: translateY(-50%); background: radial-gradient(circle closest-side, #fff 10%, #c8323e 11% 34%, #fff 35% 66%, #2b5fb5 67%); }
+#same-throw .lane b { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; background: #1577c9; color: #fff; font-size: 25px; font-style: italic; text-transform: none; }
+#same-throw .lane span { position: absolute; top: 7px; padding: 0 6px; background: #dbe7f0; color: #17202a; font-size: 19px; text-transform: none; }
+#same-throw.timing section { justify-content: flex-start; }
+#same-throw.timing p { margin-top: auto; }
 #same-throw .chip { height: 34px; font-size: 20px; padding: 0 14px; justify-content: center; }
 @media (max-width: 1180px), (max-height: 740px) {
   #same-throw header span { font-size: 16px; }
+  #same-throw .lane span { font-size: 15px; top: 10px; }
+  #same-throw footer > span { font-size: 13.5px; }
   #same-throw h2 span { font-size: 21px; padding: 0 14px; }
   #same-throw h2 b { font-size: 40px; padding: 2px 16px 4px; }
   #same-throw p em { font-size: 26px; }

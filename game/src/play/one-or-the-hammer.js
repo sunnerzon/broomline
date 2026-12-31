@@ -23,8 +23,8 @@ export const ONE_OR_THE_HAMMER = {
     end: 3,
     score: { red: 2, yellow: 1 },
     lineScore: [
-      { end: 1, hammer: 'yellow', team: 'yellow', points: 1 },
-      { end: 2, hammer: 'red', team: 'red', points: 2 },
+      { end: 1, hammer: 'red', team: 'red', points: 2 },
+      { end: 2, hammer: 'yellow', team: 'yellow', points: 1 },
     ],
   },
   history: [],
