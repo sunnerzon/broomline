@@ -61,10 +61,13 @@ python3 -m http.server 8080 --directory game
 ```sh
 sh tests/run-all.sh                             # rules, ice memory, challenges, last-stone views, whole matches
 node tests/play-in-browser.mjs takeout          # real mouse and keyboard; needs Playwright
+node tests/play-for-the-title.mjs sweep         # a whole match to a level last stone; `leave` lifts the brooms
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `picture-cover`, `picture-compare` and `picture-double` (each takes one of the three screenshots) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `old-track` (a last stone on polish an earlier one left), `picture-compare` and `picture-double` (each takes one of the screenshots) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+
+`play-for-the-title.mjs` takes the first screenshot. It plays a whole quick match with a fixed seed, throwing loosely on purpose when ahead, to a last stone at 2:2. Swept on, Red wins 3:2; with the brooms up, Gold wins 2:4. Both endings are played out and must match what the picture says.
 
 ## Design
 

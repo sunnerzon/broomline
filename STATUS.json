@@ -1,14 +1,13 @@
 {
-  "phase": "Round 10: night-final venue, old track against new sweeping, a third picture that tells its result",
+  "phase": "Round 11: a cover from a whole real match, where sweeping decides the title",
   "done": [
-    "Hall painted by code at the edges only: lamp-lit graphite boards, club wall, front rows, crest under the ice",
-    "Old track is deep blue and named; what the crew sweeps now shines paler over it; both read from the real grid",
-    "Count after a hit shows contacts, paths and the stones that left play; takeouts named from the stones themselves",
-    "Same throw shows both distances side by side; level only when the count says so, millimetres when rounding hides a gap",
-    "View moves on to the house earlier, so the hall and both landings are in the picture",
-    "Three screenshots: sweep decision on an old track, same throw on two kinds of ice, double takeout for the match"
+    "Cover: end 4 of a real quick match at 2:2; swept on, Red wins 3:2; brooms up, Gold wins 2:4",
+    "Both endings played out from the same match by mouse and keyboard, and equal to the two landings shown",
+    "Landing tags tell wins, ties or loses larger; lamps and the stands a little clearer",
+    "Same throw and double takeout pictures kept, taken again with the same light",
+    "Rules, physics, rival and challenges unchanged"
   ],
   "current": "Waiting for review",
   "blockers": [],
-  "tests": "Headless 34/34; 11 browser scenarios pass; cover 1:2 live, 2:2 swept, 1:3 left; double takeout red +3, 4:2"
+  "tests": "Headless 34/34; 11 browser scenarios and both title endings pass; no console errors or outside requests"
 }

@@ -1,38 +1,26 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
-// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|picture-cover|picture-compare|picture-double|match> [screenshot directory]
+// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|old-track|picture-compare|picture-double|match> [screenshot directory]
 // Playwright is a test-only dependency: ordinary Node module resolution finds the trusted, already
 // installed official package by its fixed name, and no environment value of this script picks a program
 // to load. It is never part of the running game or of what main.ts hands in.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { extname, join, normalize } from 'node:path';
+import { join } from 'node:path';
+import { serveGame } from './serve-game.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const gameRoot = join(import.meta.dirname, '..', 'game');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const OPENING_SHOTS = {
   draw: { weight: 0.48, broomY: -1.55, turn: 1 },
   takeout: { weight: 0.82, broomY: 0.16, turn: 1 },
   miss: { weight: 0.48, broomY: 0, turn: 1 },
   'sweep-late': { weight: 0.31, broomY: -1.4, turn: 1, sweepFrom: -13 },
 };
-const COVER_SHOT = { weight: 0.37, broomY: -1.5, turn: 1, sweepFrom: -5.5, pictureAt: -3.6 };
+const OLD_TRACK_SHOT = { weight: 0.37, broomY: -1.5, turn: 1, sweepFrom: -5.5, pictureAt: -3.6 };
 const DOUBLE_SHOT = { weight: 0.72, broomY: 0.92, turn: -1 };
 
 const [scenario = 'draw', shotsDirectory = null] = process.argv.slice(2);
-const server = createServer(async (request, response) => {
-  const path = normalize(decodeURIComponent(new URL(request.url, 'http://game').pathname));
-  try {
-    const body = await readFile(join(gameRoot, path === '/' ? 'index.html' : path));
-    response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/html' }).end(body);
-  } catch {
-    response.writeHead(404).end();
-  }
-}).listen(0, '127.0.0.1');
-await new Promise((ready) => server.once('listening', ready));
-const origin = `http://127.0.0.1:${server.address().port}`;
+const game = await serveGame();
+const { origin } = game;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -286,20 +274,20 @@ async function shootFrame(name, moment, number, expression = 'null') {
 }
 
 /** The pictures in screenshots/, each a frame of a real shot played by mouse and keyboard. */
-const PICTURES = { 'picture-cover': takeCover, 'picture-compare': takeComparison, 'picture-double': takeDouble };
+const PICTURES = { 'old-track': checkOldTrack, 'picture-compare': takeComparison, 'picture-double': takeDouble };
 
-async function takeCover() {
+async function checkOldTrack() {
   await openChallenge('read-the-ice');
-  await throwStone(COVER_SHOT);
-  await until(`broomline.session.match.world.delivered?.x > ${COVER_SHOT.sweepFrom}`);
+  await throwStone(OLD_TRACK_SHOT);
+  await until(`broomline.session.match.world.delivered?.x > ${OLD_TRACK_SHOT.sweepFrom}`);
   await page.keyboard.down('Space');
-  const { swept, left } = await shootFrame('1-sweep-on-the-old-track', 'stonePast', COVER_SHOT.pictureAt, 'broomline.session.outlook');
+  const { swept, left } = await shootFrame('old-track', 'stonePast', OLD_TRACK_SHOT.pictureAt, 'broomline.session.outlook');
   assert.equal(await page.locator('#big-score').textContent(), '1:2', 'the live score never runs ahead');
   await until("document.getElementById('card').open");
   await page.keyboard.up('Space');
   const played = await matchFacts();
   assert.deepEqual([played.result, played.score], [swept.result, swept.score], 'swept to the end, it counts what the picture says');
-  console.log('cover', JSON.stringify({ swept: [swept.x, swept.y, swept.score], left: [left.x, left.y, left.score] }));
+  console.log('old track', JSON.stringify({ swept: [swept.x, swept.y, swept.score], left: [left.x, left.y, left.score] }));
 }
 
 async function takeComparison() {
@@ -413,7 +401,7 @@ try {
   await page.goto(`${origin}/?seed=${process.env.SEED ?? 7}`);
   await until("document.getElementById('card').open");
   await shoot('opening');
-  if (!['picture-cover', 'picture-compare', 'picture-double'].includes(scenario)) await page.keyboard.press('Enter'); // those leave by the list
+  if (!['old-track', 'picture-compare', 'picture-double'].includes(scenario)) await page.keyboard.press('Enter'); // those leave by the list
   await page.waitForTimeout(300);
   if (scenario === 'match') await playMatch();
   else if (PICTURES[scenario]) await PICTURES[scenario]();
@@ -433,5 +421,5 @@ try {
 }
 console.log(problems.length ? `PROBLEMS\n${[...new Set(problems)].join('\n')}` : 'no console errors, no outside requests');
 await browser.close();
-server.close();
+game.close();
 process.exitCode = problems.length ? 1 : 0;

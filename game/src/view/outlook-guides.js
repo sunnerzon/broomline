@@ -3,7 +3,8 @@ import { RINK, TEAM_COLOURS } from './palette.js';
 
 const TAG_BAND = 2.02;       // metres from the centre line: beyond the rings, clear of the count
 const TAG = { height: 70, pad: 16 };
-const CAPTION = '800 italic 20px system-ui, "Segoe UI", Arial, sans-serif';
+const CAPTION = '800 italic 17px system-ui, "Segoe UI", Arial, sans-serif';
+const OUTCOME = '800 italic 28px system-ui, "Segoe UI", Arial, sans-serif';
 const COUNT = '800 italic 38px system-ui, "Segoe UI", Arial, sans-serif';
 const NAMES = { red: 'RED', yellow: 'GOLD' };
 
@@ -77,7 +78,9 @@ function drawTag(ctx, camera, way) {
   ctx.font = COUNT;
   const countWidth = ctx.measureText(count).width;
   ctx.font = CAPTION;
-  const width = countWidth + TAG.pad * 3 + Math.max(ctx.measureText(outcome).width, ctx.measureText(way.caption).width);
+  const captionWidth = ctx.measureText(way.caption).width;
+  ctx.font = OUTCOME;
+  const width = countWidth + TAG.pad * 3.2 + Math.max(ctx.measureText(outcome).width, captionWidth);
   const { viewport } = camera;
   const at = camera.toScreen(way.x, way.side * TAG_BAND);
   // Under or over its landing, and always whole on the picture.
@@ -102,7 +105,8 @@ function drawTag(ctx, camera, way) {
   ctx.font = CAPTION;
   const textX = x + countWidth + TAG.pad * 2.4;
   ctx.fillStyle = '#c5d2de';
-  ctx.fillText(way.caption, textX, y + 23);
+  ctx.fillText(way.caption, textX, y + 19);
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(outcome, textX, y + 48);
+  ctx.font = OUTCOME;
+  ctx.fillText(outcome, textX, y + 47);
 }

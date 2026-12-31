@@ -88,8 +88,8 @@ function paintSideBoards(ctx, hairline, detailed) {
       const y = side * (SIDE_LINE + 0.055);
       lamp(ctx, x, y - 0.014, LAMP_LENGTH, 0.028, LAMPS[i % LAMPS.length]);
       const spill = ctx.createRadialGradient(x + LAMP_LENGTH / 2, side * SIDE_LINE, 0, x + LAMP_LENGTH / 2, side * SIDE_LINE, 0.4);
-      spill.addColorStop(0, 'rgba(255,240,205,0.34)');
-      spill.addColorStop(1, 'rgba(255,240,205,0)');
+      spill.addColorStop(0, 'rgba(255,246,226,0.5)');
+      spill.addColorStop(1, 'rgba(255,246,226,0)');
       ctx.fillStyle = spill;
       ctx.fillRect(x - 0.2, side < 0 ? -SIDE_LINE : SIDE_LINE - 0.4, LAMP_LENGTH + 0.4, 0.4);
     }
@@ -149,6 +149,7 @@ function paintCrowd(ctx) {
       const pick = random.next();
       const scarf = random.next();
       ctx.globalAlpha = 1 - row * 0.18;
+      oval(ctx, at[0] - 0.008, at[1], 0.068, 0.099, 'rgba(255,214,130,0.5)'); // the wall's lamps on their shoulders
       oval(ctx, at[0], at[1], 0.062, 0.093, coats[Math.floor(pick * coats.length)]);
       if (scarf < 0.34) oval(ctx, at[0] - 0.02, at[1], 0.046, 0.072, scarf < 0.19 ? TEAM_COLOURS.red.main : TEAM_COLOURS.yellow.main);
       oval(ctx, at[0] - 0.006, at[1], 0.036, 0.034, hair[Math.floor(random.next() * hair.length)]);
