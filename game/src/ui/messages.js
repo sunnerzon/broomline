@@ -163,7 +163,7 @@ const secondsSwept = ({ steps }) => `${(steps * STEP).toFixed(1)} s`;
 /** How long two compared runs were swept: one figure when it was exactly as long, else each its own. */
 export const sweptWords = ({ early, late }) => (early.sweep.steps === late.sweep.steps
   ? { same: true, text: `${secondsSwept(early.sweep)} of sweeping both times` }
-  : { same: false, text: `swept ${secondsSwept(early.sweep)} early, ${secondsSwept(late.sweep)} late` });
+  : { same: false, text: `${early.sweep.steps ? `swept ${secondsSwept(early.sweep)} early` : 'never swept early'}, ${late.sweep.steps ? `${secondsSwept(late.sweep)} late` : 'never swept late: it stopped first'}` });
 
 /** The same throw both ways, on two kinds of ice or swept at two times, each with the count it really led to. */
 export function comparisonCard(runs) {

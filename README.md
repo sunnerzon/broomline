@@ -23,7 +23,7 @@ The layout is fixed and no result is scripted. Every outcome comes from the ston
 - *Double for the Win*: move Gold's scoring stone and score 2 or more. Hit it directly, or drive your own red stone into it.
 - *Make Your Own Line*: two stones. The first one is swept to polish a lane, Gold really answers it, and the last stone can use the lane. Score 1 or more. It is an ordinary match joined three stones from the end: the same rival, the same ice, the same count.
 
-**When you sweep, not only how much.** In *Double for the Win*, sweep your stone for two seconds or more and the result offers *Same throw, swept late* (or *early*): the same stones, broom, weight, turn and ice, and exactly as many steps of sweeping, begun at another place. Both throws are really played, and *See both side by side* shows each with the stone it ran into, its count, score and hammer, and a small sheet with the stretch where the brooms were down. At weight 74, clockwise, broom on the centre line, with 500 steps (5.0 s of the stone's own time, about 2 s on the clock):
+**When you sweep, not only how much.** In *Double for the Win*, sweep your stone for two seconds or more and the result offers *Same throw, swept late* (or *early*): the same stones, broom, weight, turn and ice, and as many steps of sweeping, begun at another place. If the stone stops, or leaves play, before it has been swept as long, both real times are shown. Both throws are really played, and *See both side by side* shows each with the stone it ran into, its count, score and hammer, and a small sheet with the stretch where the brooms were down. At weight 74, clockwise, broom on the centre line, with 500 steps (5.0 s of the stone's own time, about 2 s on the clock):
 
 | Brooms down | From the tee | First stone hit | Count | Match |
 |---|---|---|---|---|
@@ -31,6 +31,15 @@ The layout is fixed and no result is scripted. Every outcome comes from the ston
 | Late | 16.0 to 6.5 m | Gold's shot stone | Red 3 | won 4:2 |
 
 Early sweeping keeps the stone straighter from the start, and it runs into the guard; swept late it has already curled clear. Of the 9 throws within weight 1.5 and broom 5 cm, 6 are likewise lost early and won late. By hand the start and length vary by a frame or two; the board shows what was really swept, and in the third screenshot the early sweep, held by a real key, ran from 27.3 to 15.9 m. Only the sweeping time is equal: the crew has had different time to recover when the stone stops.
+
+**Call your contact.** Also in *Double for the Win*: one set throw (weight 74, clockwise, broom on the centre line), two routes to name first and then sweep yourself. A route lights only when the stone really met the named stones in that order, Red scored 2 or more, and you swept at least a second of the stone's time. Another contact, no sweep, a repeat thrown by the page and slow practice light nothing; both routes at full speed make 2 of 2.
+
+| Route | What it meets | The skill | Brooms down, measured | Count |
+|---|---|---|---|---|
+| Direct | Gold's shot stone first | sweep early and hold the line past your own red; too long and it hits the guard | 25.0 to 20.4 m | Red 3 |
+| Wick | brushes your own red, then Gold's shot stone | let it curl and sweep late; unswept it scores only 1 | 4.7 to 1.6 m | Red 3 |
+
+Neither pays more: they are two techniques. Direct is much the easier, with a start anywhere over some 20 m of ice; for the wick, 2 seconds of sweeping must begin within about 1.4 m, a little over a third of a second on the clock. The band on the ice shows where to begin. Slow practice runs the clock at a third near that band and changes no physics.
 
 After a last stone that ran on polish, the result offers *Same throw, fresh ice*: the same stones, broom, weight, turn and sweeping on ice nobody has swept. *Same throw, polished ice* then repeats it on the ice it really ran on. *See both side by side* puts the two finished throws next to each other at one scale, each with its own ice, path, count, distances, match score and hammer. In the browser test, an unswept last stone on the player's own lane stops 0.12 m from the tee and scores 1. The same throw on fresh ice stops 0.62 m away and Gold scores 2. In a challenge Gold's hand is seeded, so the same first stone meets the same reply.
 
@@ -76,7 +85,7 @@ node tests/play-for-the-title.mjs sweep         # a whole match to a level last 
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `hammer-one` and `hammer-blank` (a point or a blank end, then the final end to its finish), `old-track` (a last stone on polish an earlier one left), `picture-compare` `picture-double` and `timing` (each takes one of the screenshots), `timing-late` (the same comparison begun from the late sweep) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `hammer-one` and `hammer-blank` (a point or a blank end, then the final end to its finish), `old-track` (a last stone on polish an earlier one left), `picture-compare` `picture-double` and `timing` (each takes one of the screenshots), `timing-late` (the same comparison begun from the late sweep), `calls` (wrong route, no sweep, practice, then both routes) and `call-direct` and `call-wick` (each route nine times at full speed, the key early, on time and late) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
 
 `play-for-the-title.mjs` takes the first screenshot. It plays a whole quick match with a fixed seed, throwing loosely on purpose when ahead, to a last stone at 2:2. Swept on, Red wins 3:2; with the brooms up, Gold wins 2:4. Both endings are played out and must match what the picture says.
 
@@ -86,7 +95,7 @@ The hall is the Last Rock Club at its Night Final: graphite boards with a line o
 
 The camera is always straight overhead. It shows the full width of the sheet for aiming and sliding, moves in just before a hard hit, on to the next one, and for the count, and scales evenly, so stones and rings keep their true sizes. The map appears while aiming and while a stone is far from the house.
 
-`design/curling-r2-1230/` holds the mock-ups the present look follows; `design/final/` and `design/championship/` are earlier ones. All are generated concept pictures and references only: none is a screenshot and none is loaded by the game. The rink, stones, sweepers, trails and sound are generated by the code in `game/src/`, with no image or sound files. The pictures in `screenshots/` are captures of the running game.
+`design/curling-r2-1230/` holds the mock-ups the present look follows; `design/final/` and `design/championship/` are earlier ones. All are generated concept pictures and references only: none is a screenshot and none is loaded by the game. The rink, stones, sweepers, trails and sound are generated by the code in `game/src/`, with no image or sound files. The pictures in `screenshots/` and `captures/` are captures of the running game; `captures/` is not part of the hand-in, and `tests/records/` keeps the raw lines of the full-speed sweeping samples.
 
 ## Known issues
 

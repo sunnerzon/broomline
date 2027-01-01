@@ -1,14 +1,15 @@
 {
-  "phase": "R3 on branch r3-shared-ice: when you sweep, not only how much",
+  "phase": "R3 prototype on branch r3-call-your-contact: name the hit, then sweep it yourself",
   "done": [
-    "Double for the Win: same throw, same steps of sweeping, early or late, both really thrown",
-    "Early hits the gold guard and loses 1:3; late hits Gold's shot stone and wins 4:2; 6 of 9 near throws keep it",
-    "Side by side: both houses to one scale, a small whole sheet above each with the stretch swept",
-    "One or the Hammer: earlier ends now pass the hammer by the rules; README promises no better choice",
-    "New third picture; cover and ice comparison unchanged, double takeout now fourth",
-    "Physics, rules and rival unchanged"
+    "Double for the Win: call Direct or Wick, one set throw, the sweeping is the player's own",
+    "A route lights only for the real first contacts, Red 2 or more and at least 1.0 s swept, at full speed",
+    "Wrong route, no sweep, repeats by the page and slow practice light nothing",
+    "Slow practice: the clock at a third near the band, same physics steps",
+    "Side by side of the player's own two routes; picture in captures/",
+    "Comparison tells both real times when they differ; README says so",
+    "Physics, rules, rival, cover and the four pictures unchanged"
   ],
-  "current": "Waiting for review; master untouched",
+  "current": "Waiting for review; 3271ffa and master untouched",
   "blockers": [],
-  "tests": "Headless 44/44; 16 browser scenarios and both title endings pass; no console errors or outside requests"
+  "tests": "Headless 52/52; 19 browser scenarios and both title endings pass; no person has tried the timing yet"
 }

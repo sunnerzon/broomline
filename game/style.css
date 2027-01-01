@@ -146,8 +146,8 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 #card .actions .wide { grid-column: 1 / -1; }
 
 #card .actions.thirds { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-#card .actions.thirds button:not(.primary) { padding: 9px 4px; }
-#card .actions.thirds button:not(.primary) b { font-size: 14px; }
+#card .actions.thirds button:not(.primary, .wide) { padding: 9px 4px; }
+#card .actions.thirds button:not(.primary, .wide) b { font-size: 14px; }
 #card .actions.thirds button small { font-size: 12px; }
 
 /* The challenge list inside the card */
@@ -210,6 +210,18 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
   .challenge.selected { padding: 1px 10px; }
 }
 
+/* Call Your Contact: two routes to call, each with the stones it meets in order */
+#card .routes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+#card .route { padding: 8px 12px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-alt); }
+#card .route.mastered { border: 2px solid #7fe3c4; padding: 7px 11px 9px; }
+#card .route h2 { margin: 0; display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-style: italic; text-transform: uppercase; }
+#card .route h2 em { color: var(--muted); font-size: 11.5px; font-style: normal; }
+#card .route.mastered h2 em { color: #7fe3c4; }
+#card .route svg { display: block; width: 100%; height: 74px; margin: 4px 0; border-radius: 5px; background: #dbe7f0; }
+#card .route strong { font-size: 15.5px; }
+#card .route p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.25; color: #c5d2de; }
+@media (max-height: 740px) { #card .route svg { height: 52px; } #card .route { padding: 4px 10px 6px; } #card .route p { font-size: 12.5px; } }
+
 /* The same throw on two kinds of ice: lettering over the two halves drawn on the rink */
 #same-throw { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--light); font-style: italic; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 #same-throw::backdrop { background: none; }
@@ -238,6 +250,8 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 #same-throw .lane .house { position: absolute; top: 50%; aspect-ratio: 1; border-radius: 50%; transform: translateY(-50%); background: radial-gradient(circle closest-side, #fff 10%, #c8323e 11% 34%, #fff 35% 66%, #2b5fb5 67%); }
 #same-throw .lane b { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; background: #1577c9; color: #fff; font-size: 25px; font-style: italic; text-transform: none; }
 #same-throw .lane span { position: absolute; top: 7px; padding: 0 6px; background: #dbe7f0; color: #17202a; font-size: 19px; text-transform: none; }
+#same-throw .lane em { margin-right: 8px; color: #1577c9; font-size: 23px; line-height: 1; }
+#same-throw.called h2 b { padding: 4px 20px 7px; font-size: 48px; }
 #same-throw.timing section { justify-content: flex-start; }
 #same-throw.timing p { margin-top: auto; }
 #same-throw .chip { height: 34px; font-size: 20px; padding: 0 14px; justify-content: center; }
@@ -246,7 +260,8 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
   #same-throw .lane span { font-size: 15px; top: 10px; }
   #same-throw footer > span { font-size: 13.5px; }
   #same-throw h2 span { font-size: 21px; padding: 0 14px; }
-  #same-throw h2 b { font-size: 40px; padding: 2px 16px 4px; }
+  #same-throw h2 b, #same-throw.called h2 b { font-size: 40px; padding: 2px 16px 4px; }
+  #same-throw.called h2 b { font-size: 34px; }
   #same-throw p em { font-size: 26px; }
   #same-throw p > span:not(.chip) { font-size: 17px; }
   #same-throw p > span b { font-size: 22px; }

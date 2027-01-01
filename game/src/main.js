@@ -10,6 +10,8 @@ import { Scoreboard, endLabel } from './ui/scoreboard.js';
 import { ShotControls } from './ui/shot-controls.js';
 import { ShotInput } from './ui/shot-input.js';
 import { centreCard, layoutStage, placeInterface } from './ui/stage-layout.js';
+import { CALL_CUES, callChoiceCard, callResultCard } from './ui/call-card.js';
+import { CALLED_SWEEP, ROUTES } from './play/call-your-contact.js';
 import { bindPicker, pickerCard } from './ui/challenge-picker.js';
 import { CHALLENGES } from './play/challenges.js';
 import { callForWeight } from './play/delivery.js';
@@ -36,6 +38,7 @@ let counting = [];
 let reportDelay = null;
 let cueHold = 0;
 let mapPinned = false;
+let slowPractice = false;
 
 const session = new Session({
   matchBegan() { cueHold = 0; },
@@ -86,6 +89,7 @@ function showReport() {
   const { match } = session;
   const { result } = match;
   const finished = match.phase === 'finished';
+  if (session.call) return showCallResult();
   if (session.challenge && (finished || !session.challenge.playsOn)) return showChallengeResult();
   if (finished) audio[match.winner === PLAYER ? 'win' : 'lose']();
   else audio.score(result.points, result.team === PLAYER);
@@ -124,13 +128,55 @@ function openPicker(id = (session.progress.nextOpen() ?? CHALLENGES[0]).id) {
       { name: 'Quick match', run: () => startMatch('quick') },
       { name: 'Club match', run: () => startMatch('club') },
     ];
-  openCard(pickerCard(id, session.progress), [{ name: 'Play selected challenge', run: () => {} }, ...elsewhere]);
+  const calls = session.challenge.timing ? [{ name: 'Call your contact', detail: `Name the hit, then sweep it yourself • ${session.calls.count} of 2 mastered`, wide: true, run: openCalls }] : [];
+  openCard(pickerCard(id, session.progress), [{ name: 'Play selected challenge', run: () => {} }, ...calls, ...elsewhere]);
   bindPicker(card.element, id, openPicker);
 }
 
 function setOutChallenge(id) {
   renderer.trail.clear();
   session.startChallenge(id);
+}
+
+/** Call Your Contact: choose the route, at full speed or for practice; free play is always there too. */
+function openCalls() {
+  setOutChallenge('double-for-the-win');
+  const { calls } = session;
+  const call = (route) => ({ name: `Call ${ROUTES[route].name}`, run: () => startCall(route) });
+  const [first, second] = calls.isMastered('direct') && !calls.isMastered('wick') ? ['wick', 'direct'] : ['direct', 'wick'];
+  const both = calls.bothRuns ? [{ name: 'See your two routes', wide: true, run: showRoutes }] : [];
+  openCard(callChoiceCard(calls), [
+    call(first), { ...call(second), wide: true }, ...both,
+    { name: slowPractice ? 'Practice: slow' : 'Full speed', detail: slowPractice ? 'No mastery. Press for full speed' : 'Press for slow practice', run: () => { slowPractice = !slowPractice; openCalls(); } },
+    { name: 'Play it yourself', detail: 'Same stones, free aim and sweep', run: () => setOutChallenge('double-for-the-win') },
+  ]);
+}
+
+function startCall(route) {
+  renderer.trail.clear();
+  session.startCall(route, { slow: slowPractice });
+}
+
+function showCallResult() {
+  const { callOutcome: outcome, calls } = session;
+  audio[outcome.made ? 'win' : 'lose']();
+  const other = outcome.route === 'direct' ? 'wick' : 'direct';
+  const retry = { name: outcome.made ? 'Throw it again' : 'Try again', run: () => startCall(outcome.route) };
+  const next = { name: `Call ${ROUTES[other].name}`, run: () => startCall(other) };
+  const routes = { name: 'All calls', run: openCalls };
+  const fullSpeed = { name: 'Now at full speed', run: () => { slowPractice = false; startCall(outcome.route); } };
+  const actions = calls.bothRuns ? [{ name: 'See your two routes', run: showRoutes }, retry, routes]
+    : outcome.mastered ? [next, retry, routes] : outcome.made ? [fullSpeed, retry, routes] : [retry, next, routes];
+  openCard(callResultCard(outcome, calls), actions);
+}
+
+function showRoutes() {
+  const runs = session.calls.bothRuns;
+  renderer.sideBySide.show(Object.values(runs), { withLanes: true, closeUp: true });
+  sameThrow.open(runs, () => {
+    renderer.sideBySide.show(null);
+    openCalls();
+  });
 }
 
 function showChallengeResult() {
@@ -201,7 +247,7 @@ const setSweep = (on) => {
   session.sweepRequested = on;
 };
 const flipTurn = () => {
-  if (!session.canAim) return;
+  if (!session.canAim || session.delivery.locked) return;
   session.delivery.flipTurn();
   audio.turnFlip();
 };
@@ -281,6 +327,7 @@ function viewState() {
     showSweepers: session.isSliding && Boolean(match.world.delivered?.inPlay) && (!match.world.delivered.touched || match.crew.working),
     aim: aiming && !card.isOpen ? { path: delivery.aimGuide(match.world.ice), broom: { x: 0, y: delivery.broomY }, team: PLAYER, turn: delivery.turn } : null,
     projected: match.world.delivered?.touched ? null : session.projected, // a hit ends the forecast at once
+    gate: session.call && !card.isOpen && !match.result && !session.paths.contacts.length ? { ...ROUTES[session.call.route].gate, state: gateState() } : null,
     outlook: session.outlook,
     struck: session.isSliding || match.result ? session.paths.struck : [], // gone again when the next stone is aimed
     thrown: match.result ? { points: session.paths.of(match.lastThrownId), team: session.slidingTeam } : null,
@@ -290,14 +337,24 @@ function viewState() {
   };
 }
 
+/** The gate on the ice is advice only: waiting, open, or done once enough has been swept. */
+function gateState() {
+  const { match, call, isSliding } = session;
+  if (!isSliding) return 'waiting';
+  if (match.lastThrow.sweep.steps >= CALLED_SWEEP) return 'done';
+  return match.world.delivered?.x >= ROUTES[call.route].gate.from ? 'open' : 'waiting';
+}
+
 function updateInterface(dt) {
   const { match, sweepState, canAim } = session;
   const cardOpen = card.isOpen;
   if (sweepState === 'spent') announce(CUES.spent, Infinity);
   if (cueHold > 0) cueHold -= dt;
   else cue.say(match.throwing === PLAYER ? CUES.aim(match, session.problem) : CUES.rivalThinking);
+  if (session.call && !match.result) cue.say(CALL_CUES(session));
   const choosing = (session.isOpening || session.problem) && canAim && !cardOpen;
-  if (choosing) cue.offer(...choicesFor(match, session.problem));
+  if (choosing && session.call) cue.offer(`Called: ${ROUTES[session.call.route].name}${session.call.slow ? ' • slow practice' : ''}`, [{ name: ROUTES[session.call.route].contact, note: ROUTES[session.call.route].skill }]);
+  else if (choosing) cue.offer(...choicesFor(match, session.problem));
   cue.update({
     showDecision: choosing,
     stones: match.world.stones,

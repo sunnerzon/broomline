@@ -11,6 +11,7 @@ const HOUSE_RIGHT_EDGE = 2.0;
 const HOUSE_LOWER = 9;                  // px below the middle: the upper plate is the taller one
 const DIVIDER = 6;
 const LANE_STRIP = { height: 62, metres: 6 }; // room above each house for the whole sheet in small
+const CONTACT_VIEW = { x: -0.38, y: 0.36, width: 3.1, height: 2.75 }; // metres: the stones a called route meets
 
 /**
  * Two finished throws beside each other, to the same scale and framed alike. Each half is painted
@@ -28,8 +29,10 @@ export class SideBySide {
   /**
    * `runs` in the order they stand, left then right; null closes the view. `withLanes` leaves room
    * above for a small sheet and tells what each stone ran into in place of the circle of gold's best.
+   * `closeUp` moves in on those contacts and numbers them in the order they came.
    */
-  show(runs, { withLanes = false } = {}) {
+  show(runs, { withLanes = false, closeUp = false } = {}) {
+    this.closeUp = closeUp;
     this.withLanes = withLanes;
     this.runs = runs;
     this.picture = null;
@@ -57,7 +60,7 @@ export class SideBySide {
       ctx.beginPath();
       ctx.rect(viewport.x, 0, half, height);
       ctx.clip();
-      this.paintRun(ctx, new FixedCamera(viewport, scale, dpr, top), run, this.polish[index], dpr);
+      this.paintRun(ctx, this.closeUp ? closeCamera(viewport, dpr, top) : new FixedCamera(viewport, scale, dpr, top), run, this.polish[index], dpr);
       ctx.restore();
     });
     ctx.fillStyle = RINK.board;
@@ -81,8 +84,40 @@ export class SideBySide {
       const at = camera.toScreen(stone.x, stone.y);
       drawStone(ctx, stone, at.x, at.y, STONE_RADIUS * camera.scale, dpr);
     }
+    if (this.closeUp) numberContacts(ctx, camera, run);
     if (!this.withLanes) for (const stone of counting) drawMeasure(ctx, camera, stone);
   }
+}
+
+function closeCamera(viewport, dpr, top) {
+  const scale = Math.min(viewport.width / CONTACT_VIEW.width, (viewport.height - top) / CONTACT_VIEW.height);
+  const camera = new FixedCamera(viewport, scale, dpr, top);
+  camera.originX = Math.round(viewport.x + viewport.width / 2 - CONTACT_VIEW.x * scale);
+  camera.originY = Math.round((viewport.height + top) / 2 - CONTACT_VIEW.y * scale);
+  return camera;
+}
+
+/** 1, 2, 3: where each stone stood that the thrown one met, in the order it met them. */
+function numberContacts(ctx, camera, { met, struck }) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const size = camera.scale * 0.16;
+  ctx.font = `italic 800 ${Math.round(size * 1.33)}px system-ui, sans-serif`;
+  met.forEach((id, index) => {
+    const { team, points: [start] } = struck.find((run) => run.id === id);
+    const { x, y } = camera.toScreen(start.x, start.y);
+    ctx.beginPath();
+    ctx.arc(x - size * 1.75, y + size * 1.55, size, 0, Math.PI * 2);
+    ctx.fillStyle = TEAM_COLOURS[team].main;
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = team === 'red' ? '#ffffff' : '#17202a';
+    ctx.fillText(String(index + 1), x - size * 1.8, y + size * 1.62);
+  });
+  ctx.restore();
 }
 
 /** The still view of one half: the same mapping as the live camera, standing at one place. */

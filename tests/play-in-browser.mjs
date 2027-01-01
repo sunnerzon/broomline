@@ -1,5 +1,5 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
-// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|hammer-one|hammer-blank|old-track|picture-compare|picture-double|timing|timing-late|match> [screenshot directory]
+// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|hammer-one|hammer-blank|old-track|picture-compare|picture-double|timing|timing-late|calls|call-direct|call-wick|match> [screenshot directory]
 // Playwright is a test-only dependency: ordinary Node module resolution finds the trusted, already
 // installed official package by its fixed name, and no environment value of this script picks a program
 // to load. It is never part of the running game or of what main.ts hands in.
@@ -50,7 +50,7 @@ page.on('request', (r) => { if (!r.url().startsWith(origin) && !r.url().startsWi
 
 const read = (expression) => page.evaluate(expression);
 const until = (expression, timeout = 60000) => page.waitForFunction(expression, null, { timeout, polling: 30 });
-const shoot = async (name) => { if (shotsDirectory) await page.screenshot({ path: join(shotsDirectory, `${name}.jpg`), type: 'jpeg', quality: 86 }); };
+const shoot = async (name, quality = 86) => { if (shotsDirectory) await page.screenshot({ path: join(shotsDirectory, `${name}.jpg`), type: 'jpeg', quality }); };
 
 /** Sets broom, turn and weight with the mouse, then lets go. */
 async function throwStone({ weight, broomY, turn }, name = 'aiming') {
@@ -320,7 +320,7 @@ async function shootFrame(name, moment, number, expression = 'null') {
 }
 
 /** The pictures in screenshots/, each a frame of a real shot played by mouse and keyboard. */
-const PICTURES = { 'old-track': checkOldTrack, 'picture-compare': takeComparison, 'picture-double': takeDouble, timing: () => compareTiming('early'), 'timing-late': () => compareTiming('late') };
+const PICTURES = { 'old-track': checkOldTrack, 'picture-compare': takeComparison, 'picture-double': takeDouble, timing: () => compareTiming('early'), 'timing-late': () => compareTiming('late'), calls: playCalls, 'call-direct': () => sampleCall('direct'), 'call-wick': () => sampleCall('wick') };
 
 async function checkOldTrack() {
   await openChallenge('read-the-ice');
@@ -378,6 +378,91 @@ async function compareTiming(own) {
   await page.keyboard.press('Enter');
   await until("document.getElementById('card').open && !document.getElementById('same-throw').open");
   assert.equal(await page.getByRole('button', { name: `Same throw, swept ${own}` }).count(), 1);
+}
+
+const CALL_GATES = { direct: -25.6, wick: -4.85 };
+const callFacts = () => read(`(() => { const { callOutcome: o, calls, progress } = broomline.session; return { route: o.route, slow: o.slow, met: o.run.met, sweep: o.run.sweep, result: o.run.result.team + ' ' + o.run.result.points, score: o.run.score, made: o.made, mastered: o.mastered, count: calls.count, solved: progress.count }; })()`);
+
+async function openCalls() {
+  await page.getByRole('button', { name: /^(Tactical challenges|Challenges|All challenges)/ }).first().click();
+  await page.locator('[data-challenge="double-for-the-win"]').click();
+  await page.getByRole('button', { name: /^Call your contact/ }).click();
+}
+
+/**
+ * One called throw: Enter, then Space held from `from` (a place on the sheet) after `wait` real
+ * milliseconds, until so many steps have really been swept. The page's own clock is not touched.
+ */
+async function sweepCalled({ from, wait = 0, steps = 200, name = null }) {
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Enter');
+  if (from !== null) {
+    await page.waitForFunction((x) => globalThis.broomline.session.match.world.delivered?.x >= x, from, { timeout: 60000, polling: 'raf' });
+    if (wait) await page.waitForTimeout(wait);
+    await page.keyboard.down('Space');
+    if (name) await shoot(name);
+    await page.waitForFunction((n) => !globalThis.broomline.session.isSliding || globalThis.broomline.session.match.lastThrow.sweep.steps >= n, steps, { timeout: 60000, polling: 'raf' });
+    await page.keyboard.up('Space');
+  }
+  await until("document.getElementById('card').open");
+  return callFacts();
+}
+
+/** The same route again and again at full speed, the key pressed at the gate and ever later behind it. */
+async function sampleCall(route) {
+  await openCalls();
+  await page.getByRole('button', { name: `Call ${route}`, exact: false }).click();
+  let made = 0;
+  const keys = [[0, 0], [0, 0], [0, 0], [-0.25, 0], [-0.6, 0], [0, 100], [0, 200], [0, 300], [0, 420]]; // metres before the band, ms after it
+  for (const [i, [early, wait]] of keys.entries()) {
+    const facts = await sweepCalled({ from: CALL_GATES[route] + early, wait });
+    assert.equal(facts.slow, false);
+    if (facts.made) made++;
+    console.log(`call ${route} ${i + 1}, key ${early ? `${-early} m before` : `${wait} ms after`} the band: ${JSON.stringify(facts)}`);
+    if (i < keys.length - 1) await page.getByRole('button', { name: /^(Throw it again|Try again)/ }).click();
+  }
+  console.log(`call ${route}: ${made} of ${keys.length} made by a scripted keyboard at full speed`);
+}
+
+/** Wrong route, no sweep, practice, then both routes for real: only the last two light a badge. */
+async function playCalls() {
+  await openCalls();
+  await shoot('calls-choice');
+  const call = (name) => page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  const check = (facts, wanted) => { console.log(`calls: ${JSON.stringify(facts)}`); assert.deepEqual([facts.route, facts.slow, facts.made, facts.mastered, facts.count], wanted); };
+  await call('Call Wick');
+  await page.waitForTimeout(500);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('KeyQ');
+  assert.deepEqual(await read('[broomline.session.delivery.weight, broomline.session.delivery.broomY, broomline.session.delivery.turn]'), [0.74, 0, 1], 'the throw is set');
+  await shoot('calls-aim');
+  check(await sweepCalled({ from: CALL_GATES.direct }), ['wick', false, false, false, 0]);
+  await shoot('calls-other-contact');
+  await call('Try again');
+  check(await sweepCalled({ from: null }), ['wick', false, false, false, 0]);
+  await shoot('calls-unswept');
+  await call('All calls');
+  await call('Full speed');
+  await call('Call Wick');
+  check(await sweepCalled({ from: CALL_GATES.wick, name: 'calls-practice' }), ['wick', true, true, false, 0]);
+  await shoot('calls-practised');
+  await call('Now at full speed');
+  check(await sweepCalled({ from: CALL_GATES.wick, name: 'calls-wick-sweeping' }), ['wick', false, true, true, 1]);
+  await shoot('calls-wick-mastered');
+  await call('Call Direct');
+  check(await sweepCalled({ from: CALL_GATES.direct, name: 'calls-direct-sweeping' }), ['direct', false, true, true, 2]);
+  await call('See your two routes');
+  await page.waitForTimeout(400);
+  await shoot('call-your-contact', 82);
+  const board = (await page.locator('#same-throw').textContent()).replace(/\s+/g, ' ');
+  for (const words of ['Gold first', 'Red, then gold', 'Both mastered']) assert.ok(board.includes(words), words);
+  await page.keyboard.press('Enter');
+  await until("document.getElementById('card').open && !document.getElementById('same-throw').open");
+  assert.equal(await page.locator('.route.mastered').count(), 2);
+  await shoot('calls-both');
+  await call('Play it yourself');
+  await page.waitForTimeout(300);
+  assert.deepEqual(await read('[broomline.session.call, broomline.session.delivery.locked]'), [null, false]);
 }
 
 async function takeDouble() {

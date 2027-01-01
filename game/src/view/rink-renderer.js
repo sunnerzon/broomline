@@ -1,3 +1,4 @@
+import { drawGate } from './sweep-gate.js';
 import { createRandom } from '../core/random.js';
 import { STONE_RADIUS } from '../core/sheet.js';
 import { ArenaLight } from './arena-light.js';
@@ -114,6 +115,7 @@ export class RinkRenderer {
     this.ice.drawReflections(ctx, camera);
     this.light.draw(ctx, camera, this.dpr);
     if (state.trackIce) this.oldTrack.draw(ctx, camera, state.trackIce);
+    if (state.gate) drawGate(ctx, camera, state.gate);
 
     const counting = state.counting ?? [];
     for (const stone of state.stones) {
@@ -156,6 +158,7 @@ export class RinkRenderer {
     this.ice.drawOverview(ctx, overview, this.dpr);
     this.polish.draw(ctx, overview, 'overview', this.dpr);
     this.trail.drawGlides(ctx, overview);
+    if (state.gate) drawGate(ctx, overview, state.gate);
     if (state.aim) drawAimThread(ctx, overview, state.aim.path);
     if (state.projected) drawProjectedStop(ctx, overview, state.projected, this.clock);
     const radius = Math.max(OVERVIEW_STONE_RADIUS, stoneScreenRadius(overview.scale));

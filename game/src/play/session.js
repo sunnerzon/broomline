@@ -3,6 +3,7 @@ import { STEP } from '../core/stone-physics.js';
 import { projectStop } from '../core/shot-solver.js';
 import { createRandom } from '../core/random.js';
 import { Delivery, withHandError } from './delivery.js';
+import { CALLED_THROW, CallBook, clockRate } from './call-your-contact.js';
 import { ChallengeProgress, findChallenge, setUpChallenge } from './challenges.js';
 import { Match } from './match.js';
 import { LEAST_SWEEP, beforeLastThrow, recordRun, sweepTime } from './same-throw.js';
@@ -29,6 +30,8 @@ export class Session {
     this.delivery = new Delivery();
     this.sweepRequested = false;
     this.progress = new ChallengeProgress();
+    this.calls = new CallBook();
+    this.call = null;
     this.paused = null;
     this.challengeRandom = null;
     this.paths = new StonePaths();
@@ -55,6 +58,17 @@ export class Session {
     this.challenge = findChallenge(id);
     this.isOpening = false;
     this.begin(setUpChallenge(this.challenge));
+  }
+
+  /**
+   * Call Your Contact: the named route is called and the throw is set; the sweeping is the player's.
+   * `slow` is practice, the same steps on a slower clock.
+   */
+  startCall(route, { slow = false } = {}) {
+    this.startChallenge('double-for-the-win');
+    this.call = { route, slow };
+    this.callOutcome = null;
+    this.delivery.lock(CALLED_THROW);
   }
 
   /**
@@ -98,7 +112,7 @@ export class Session {
 
   /** The other time to sweep a challenge's last stone, once it has really been swept; else null. */
   get otherTime() {
-    if (!this.challenge?.timing || this.comparison || !this.match.result) return null;
+    if (!this.challenge?.timing || this.call || this.comparison || !this.match.result) return null;
     const { sweep } = this.match.lastThrow;
     if (sweep.steps < LEAST_SWEEP) return null;
     return sweepTime(sweep, this.challenge.timing) === 'early' ? 'late' : 'early';
@@ -119,6 +133,7 @@ export class Session {
     const { match, isOpening } = this.paused;
     this.paused = null;
     this.challenge = null;
+    this.call = null;
     this.comparison = null;
     this.paths.clear();
     this.isOpening = isOpening;
@@ -128,6 +143,7 @@ export class Session {
 
   begin(match) {
     this.match = match;
+    this.call = null;
     this.comparison = null;
     this.paths.clear();
     this.challengeRandom = this.challenge ? createRandom(CHALLENGE_SEED) : null;
@@ -190,8 +206,12 @@ export class Session {
 
   update(dt, hurry) {
     this.clock += dt;
-    if (this.isSliding) this.slide(dt * SLIDE_RATE * (hurry ? HURRY_RATE : 1));
+    if (this.isSliding) this.slide(dt * SLIDE_RATE * (hurry ? HURRY_RATE : 1) * this.clockRate);
     else if (this.thinking && this.match.phase === 'ready') this.think();
+  }
+
+  get clockRate() {
+    return this.call ? clockRate(this.call, this.match.world.delivered, this.paths.contacts.length > 0) : 1;
   }
 
   think() {
@@ -251,6 +271,7 @@ export class Session {
     this.outlook = null;
     if (violated) this.events.guardRestored(this.slidingTeam);
     if (result && this.comparison) this.comparison.runs[this.comparison.way] = recordRun(this.match, this.paths);
+    else if (result && this.call) this.callOutcome = this.calls.record(this.call, this.match, this.paths);
     else if (result && this.challenge && !(this.challenge.playsOn && this.match.phase === 'endScored')) this.challengeSolved = this.progress.record(this.challenge, this.match);
     if (result) this.events.endScored(result);
     else this.beginTurn();

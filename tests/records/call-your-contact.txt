@@ -1,0 +1,35 @@
+Scripted keyboard (Playwright), normal clock, 1280x800, headless Chromium. Not a person.
+call direct 1, key 0 ms after the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":204,"from":-25.503224941259568,"to":-20.762273009774823},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct 2, key 0 ms after the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":204,"from":-25.503224941259568,"to":-20.762273009774823},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct 3, key 0 ms after the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":200,"from":-25.407768089881824,"to":-20.763381251232563},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct 4, key 0.25 m before the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":204,"from":-25.79032781724335,"to":-21.030693814008945},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct 5, key 0.6 m before the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":200,"from":-26.17484022226262,"to":-21.481610539412436},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct 6, key 100 ms after the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":204,"from":-25.122129925785288,"to":-20.406084605592923},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct 7, key 200 ms after the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":204,"from":-24.365799880275482,"to":-19.699597120108418},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct 8, key 300 ms after the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":208,"from":-23.803681085231506,"to":-19.086740935278026},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct 9, key 420 ms after the band: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":200,"from":-23.153433565316043,"to":-18.655661116161085},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call direct: 9 of 9 made by a scripted keyboard at full speed
+no console errors, no outside requests
+call wick 1, key 0 ms after the band: {"route":"wick","slow":false,"met":["red-corner","yellow-shot"],"sweep":{"steps":204,"from":-4.8111661985281975,"to":-1.7006382238436164},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call wick 2, key 0 ms after the band: {"route":"wick","slow":false,"met":["red-corner","yellow-shot","red-second"],"sweep":{"steps":204,"from":-4.68426878947471,"to":-1.5863716459460788},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call wick 3, key 0 ms after the band: {"route":"wick","slow":false,"met":["red-corner","yellow-shot"],"sweep":{"steps":204,"from":-4.8111661985281975,"to":-1.7006382238436164},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call wick 4, key 0.25 m before the band: {"route":"wick","slow":false,"met":["red-corner","yellow-shot"],"sweep":{"steps":204,"from":-4.938559250438964,"to":-1.8153128877037914},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call wick 5, key 0.6 m before the band: {"route":"wick","slow":false,"met":["yellow-shot"],"sweep":{"steps":200,"from":-5.3237114340485165,"to":-2.221995739135899},"result":"red 3","score":{"red":4,"yellow":2},"made":false,"mastered":false,"count":1,"solved":0}
+call wick 6, key 100 ms after the band: {"route":"wick","slow":false,"met":["red-corner","yellow-shot","red-second"],"sweep":{"steps":204,"from":-4.621005977188076,"to":-1.5294440407591434},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call wick 7, key 200 ms after the band: {"route":"wick","slow":false,"met":["red-corner","yellow-shot","red-second"],"sweep":{"steps":200,"from":-4.057219341732364,"to":-1.079605906659178},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+call wick 8, key 300 ms after the band: {"route":"wick","slow":false,"met":["red-corner","yellow-shot","red-second"],"sweep":{"steps":200,"from":-3.6256643983129417,"to":-0.7110162748893256},"result":"red 1","score":{"red":2,"yellow":2},"made":false,"mastered":false,"count":1,"solved":0}
+call wick 9, key 420 ms after the band: {"route":"wick","slow":false,"met":["red-corner","yellow-shot","red-second"],"sweep":{"steps":208,"from":-3.32113412731279,"to":-0.49535850221584027},"result":"red 1","score":{"red":2,"yellow":2},"made":false,"mastered":false,"count":1,"solved":0}
+call wick: 6 of 9 made by a scripted keyboard at full speed
+no console errors, no outside requests
+calls: {"route":"wick","slow":false,"met":["yellow-shot"],"sweep":{"steps":208,"from":-25.503224941259568,"to":-20.67192429216498},"result":"red 3","score":{"red":4,"yellow":2},"made":false,"mastered":false,"count":0,"solved":0}
+calls: {"route":"wick","slow":false,"met":["red-corner","yellow-shot","red-second"],"sweep":{"steps":0,"from":null,"to":null},"result":"red 1","score":{"red":2,"yellow":2},"made":false,"mastered":false,"count":0,"solved":0}
+calls: {"route":"wick","slow":true,"met":["red-corner","yellow-shot"],"sweep":{"steps":200,"from":-4.827063226260636,"to":-1.7734446299018856},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":false,"count":0,"solved":0}
+calls: {"route":"wick","slow":false,"met":["red-corner","yellow-shot"],"sweep":{"steps":200,"from":-4.8111661985281975,"to":-1.7590957514645011},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":1,"solved":0}
+calls: {"route":"direct","slow":false,"met":["yellow-shot"],"sweep":{"steps":204,"from":-25.598803849516088,"to":-20.851638806052097},"result":"red 3","score":{"red":4,"yellow":2},"made":true,"mastered":true,"count":2,"solved":0}
+no console errors, no outside requests
+
+# call direct: swept -24.980 to -20.363, met yellow-shot, stopped (-0.109, -0.158)
+# call wick: swept -4.684 to -1.645, met red-corner,yellow-shot,red-second, stopped (0.098, -0.637)
+# call direct: 9 of 9 near sweeps make it
+# call wick: 9 of 9 near sweeps make it
+# call short throw: early 1301 steps, late 1092 steps
