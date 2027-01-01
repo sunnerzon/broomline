@@ -39,6 +39,16 @@ export const ROUTES = {
   },
 };
 
+const READY_BEFORE = 1.5; // metres
+
+/** Where a place on the sheet lies for a route's suggested band: 'before', 'ready' just ahead of it, 'inside' or 'past'. */
+export function placeAtGate(route, x) {
+  const { from, to } = ROUTES[route].gate;
+  if (x > to) return 'past';
+  if (x >= from) return 'inside';
+  return x >= from - READY_BEFORE ? 'ready' : 'before';
+}
+
 /** How a called throw came out, from what it really met, how long it was really swept and the real count. */
 export function judgeCall({ route, slow }, { met, sweep, result }) {
   const contact = ROUTES[route].isMade(met);

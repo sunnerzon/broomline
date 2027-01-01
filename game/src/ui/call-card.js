@@ -1,4 +1,4 @@
-import { CALLED_SWEEP, CALLED_THROW, LEAST_CALLED_SWEEP, ROUTES } from '../play/call-your-contact.js';
+import { CALLED_SWEEP, CALLED_THROW, LEAST_CALLED_SWEEP, ROUTES, placeAtGate } from '../play/call-your-contact.js';
 import { STEP } from '../core/stone-physics.js';
 import { resultName } from './messages.js';
 
@@ -38,10 +38,12 @@ export function callResultCard({ route, slow, contact, swept, counted, made, mas
     body: `<p class="eyebrow">Called: ${name}${slow ? ' • slow practice' : ''} • ${calls.count} of 2 mastered</p>
       <h1 class="${made ? 'cyan' : ''}">${title}</h1>
       ${tick(contact, contact ? wanted : `Called “${wanted.toLowerCase()}”. It met ${metWords(run.met)}`)}
-      ${tick(swept, steps ? `You swept ${seconds(steps)} s, ${(-from).toFixed(1)} to ${(-to).toFixed(1)} m from the tee` : `You did not sweep. At least ${seconds(LEAST_CALLED_SWEEP)} s is needed`)}
+      ${tick(swept, steps ? `You swept ${seconds(steps)} s, ${(-from).toFixed(1)} to ${(-to).toFixed(1)} m from the tee, begun ${STARTED[placeAtGate(route, from)]}` : `You did not sweep. At least ${seconds(LEAST_CALLED_SWEEP)} s is needed`)}
       ${tick(counted, `${resultName(run.result)} • ${run.score.red}:${run.score.yellow}`)}`,
   };
 }
+
+const STARTED = { before: 'before the band', ready: 'before the band', inside: 'in the band', past: 'past the band' };
 
 const MET = { 'yellow-shot': 'gold’s shot stone', 'red-corner': 'your red', 'yellow-guard': 'the guard', 'yellow-wing-guard': 'the wing guard', 'red-second': 'your back red', 'yellow-third': 'gold’s back stone' };
 const metWords = (met) => (met.length ? met.slice(0, 2).map((id) => MET[id]).join(', then ') : 'nothing');
@@ -55,6 +57,10 @@ export function CALL_CUES({ call, match, isSliding, paths }) {
   if (paths.contacts.length || !delivered) return [`${name} • swept ${seconds(steps)} s`, 'The stones decide.'];
   if (match.crew.working) return steps >= CALLED_SWEEP ? ['Brooms up', `${seconds(steps)} s is enough.`] : [`Hold • ${seconds(steps)} s`, `About ${seconds(CALLED_SWEEP)} s on the stone’s clock.`];
   if (steps) return [`Brooms up • ${seconds(steps)} s`, steps >= LEAST_CALLED_SWEEP ? 'Now watch the contact.' : `At least ${seconds(LEAST_CALLED_SWEEP)} s is needed.`];
-  const left = gate.from - delivered.x;
-  return left > 0 ? [`Wait • ${left.toFixed(0)} m`, 'Brooms down at the band.'] : ['Sweep now', 'Hold SPACE.'];
+  return {
+    before: [`Wait • ${(gate.from - delivered.x).toFixed(0)} m`, 'Brooms down at the band.'],
+    ready: ['Get ready', 'The band is next.'],
+    inside: ['Sweep now', 'Hold SPACE.'],
+    past: ['Past suggested band', 'Try anyway: hold SPACE.'],
+  }[placeAtGate(call.route, delivered.x)];
 }

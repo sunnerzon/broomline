@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { weightToSpeed, angleToBroom } from '../game/src/core/shot-solver.js';
 import { STEP } from '../game/src/core/stone-physics.js';
+import { ROUTES, placeAtGate } from '../game/src/play/call-your-contact.js';
 import { Session } from '../game/src/play/session.js';
+import { CALL_CUES, callResultCard } from '../game/src/ui/call-card.js';
 import { sweptWords } from '../game/src/ui/messages.js';
 
 const open = () => new Session(new Proxy({}, { get: () => () => {} }), 5);
@@ -107,6 +109,30 @@ test('practice only slows the clock near the band; the same sweep gives the very
   session.startCall('wick');
   session.deliver();
   while (session.isSliding) { assert.equal(session.clockRate, 1); session.slide(STEP); }
+});
+
+test('the hints follow the stone past the band, and the result tells where the sweeping began', () => {
+  for (const route of ['direct', 'wick']) {
+    const session = open();
+    session.startCall(route);
+    session.deliver();
+    const seen = [];
+    while (session.isSliding && !session.paths.contacts.length) {
+      const [title] = CALL_CUES(session);
+      const words = title.replace(/ • .*/, '');
+      if (seen.at(-1) !== words) seen.push(words);
+      session.slide(STEP);
+    }
+    assert.deepEqual(seen, ['Wait', 'Get ready', 'Sweep now', 'Past suggested band']);
+    const { from, to } = ROUTES[route].gate;
+    assert.deepEqual([from - 1.51, from - 1.49, from, to, to + 0.01].map((x) => placeAtGate(route, x)), ['before', 'ready', 'inside', 'inside', 'past']);
+  }
+  for (const [from, words, mastered] of [[-5.1, 'before', true], [-4.5, 'in', true], [-3.9, 'past', true], [-3.4, 'past', false]]) {
+    const session = open();
+    const outcome = play(session, 'wick', { from });
+    assert.match(callResultCard(outcome, session.calls).body, new RegExp(`begun ${words} the band`));
+    assert.equal(outcome.mastered, mastered, `from ${from}: the band is advice, the stones decide`);
+  }
 });
 
 test('the set throw cannot be moved, and the next stone is free again', () => {

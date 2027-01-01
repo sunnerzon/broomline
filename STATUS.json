@@ -5,11 +5,11 @@
     "A route lights only for the real first contacts, Red 2 or more and at least 1.0 s swept, at full speed",
     "Wrong route, no sweep, repeats by the page and slow practice light nothing",
     "Slow practice: the clock at a third near the band, same physics steps",
-    "Side by side of the player's own two routes; picture in captures/",
+    "Band: get ready, sweep now, past; the result tells where the sweep began",
     "Comparison tells both real times when they differ; README says so",
-    "Physics, rules, rival, cover and the four pictures unchanged"
+    "Fourth picture: both routes mastered; the old one kept in captures/; physics, rules, cover, pictures 1-3 unchanged"
   ],
   "current": "Waiting for review; 3271ffa and master untouched",
   "blockers": [],
-  "tests": "Headless 52/52; 19 browser scenarios and both title endings pass; no person has tried the timing yet"
+  "tests": "Headless 53/53; this round only the called-route browser scenario rerun; no person has tried the timing yet"
 }

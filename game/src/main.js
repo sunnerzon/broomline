@@ -11,7 +11,7 @@ import { ShotControls } from './ui/shot-controls.js';
 import { ShotInput } from './ui/shot-input.js';
 import { centreCard, layoutStage, placeInterface } from './ui/stage-layout.js';
 import { CALL_CUES, callChoiceCard, callResultCard } from './ui/call-card.js';
-import { CALLED_SWEEP, ROUTES } from './play/call-your-contact.js';
+import { CALLED_SWEEP, ROUTES, placeAtGate } from './play/call-your-contact.js';
 import { bindPicker, pickerCard } from './ui/challenge-picker.js';
 import { CHALLENGES } from './play/challenges.js';
 import { callForWeight } from './play/delivery.js';
@@ -337,12 +337,13 @@ function viewState() {
   };
 }
 
-/** The gate on the ice is advice only: waiting, open, or done once enough has been swept. */
+/** The gate on the ice is advice only: where the stone is for it, or how the sweeping stands once begun. */
 function gateState() {
   const { match, call, isSliding } = session;
-  if (!isSliding) return 'waiting';
-  if (match.lastThrow.sweep.steps >= CALLED_SWEEP) return 'done';
-  return match.world.delivered?.x >= ROUTES[call.route].gate.from ? 'open' : 'waiting';
+  if (!isSliding || !match.world.delivered) return 'before';
+  const { steps } = match.lastThrow.sweep;
+  if (steps) return steps >= CALLED_SWEEP ? 'done' : 'inside';
+  return placeAtGate(call.route, match.world.delivered.x);
 }
 
 function updateInterface(dt) {

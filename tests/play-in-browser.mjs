@@ -441,6 +441,23 @@ async function playCalls() {
   await call('Try again');
   check(await sweepCalled({ from: null }), ['wick', false, false, false, 0]);
   await shoot('calls-unswept');
+  await call('Try again');
+  await page.keyboard.press('Enter');
+  for (const [x, words] of [[-8, 'Wait'], [-6.3, 'Get ready'], [-4.8, 'Sweep now'], [-4, 'Past suggested band']]) {
+    await page.waitForFunction((place) => globalThis.broomline.session.match.world.delivered?.x >= place, x, { timeout: 60000, polling: 'raf' });
+    const [title, at, steps] = await read("[document.getElementById('cue-title').textContent, broomline.session.match.world.delivered.x, broomline.session.match.lastThrow.sweep.steps]");
+    console.log(`calls: cue at ${at.toFixed(2)}: ${title}`);
+    assert.equal(steps, 0);
+    assert.ok(title.startsWith(words), `${title} at ${at}`);
+  }
+  await shoot('calls-past');
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('Space');
+  await until("document.getElementById('card').open");
+  check(await callFacts(), ['wick', false, false, false, 0]);
+  assert.match(await page.locator('#card').textContent(), /begun past the band/);
+  await shoot('calls-past-result');
   await call('All calls');
   await call('Full speed');
   await call('Call Wick');
@@ -453,7 +470,7 @@ async function playCalls() {
   check(await sweepCalled({ from: CALL_GATES.direct, name: 'calls-direct-sweeping' }), ['direct', false, true, true, 2]);
   await call('See your two routes');
   await page.waitForTimeout(400);
-  await shoot('call-your-contact', 82);
+  await shoot('4-call-your-contact', 82);
   const board = (await page.locator('#same-throw').textContent()).replace(/\s+/g, ' ');
   for (const words of ['Gold first', 'Red, then gold', 'Both mastered']) assert.ok(board.includes(words), words);
   await page.keyboard.press('Enter');
@@ -471,7 +488,7 @@ async function takeDouble() {
   await until('broomline.session.paths.contacts.length > 1');
   assert.equal(await page.locator('#result-banner').isHidden(), true, 'nothing is told before the count');
   assert.equal(await page.locator('#big-score').textContent(), '1:2');
-  await shootFrame('4-double-takeout-wins', 'counted');
+  await shootFrame('double-takeout-wins', 'counted');
   const { result, score, winner } = await matchFacts();
   const gone = await read("(() => { const { lastThrow, world } = broomline.session.match; return lastThrow.before.filter((s) => s.team === 'yellow' && !world.stones.some(({ id }) => id === s.id)).length; })()");
   const banner = (await page.locator('#result-banner').textContent()).replace(/\s+/g, ' ').trim();
