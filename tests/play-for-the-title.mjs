@@ -10,7 +10,16 @@ import { serveGame } from './serve-game.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [ending = 'sweep', shotsDirectory = null] = process.argv.slice(2);
 const SEED = 4016; // found by playing many matches: level at the last stone, with gold lying closest
-const LAST = { weight: 0.34, broomY: -1.50, turn: 1, watchFrom: -12, sweepFrom: -9, pictureAt: -3.7 };
+// Red's four stones of the final end, found the same way. Each is thrown and swept for real: the third
+// leaves its lane on the ice, and the last one runs down another line.
+const FINAL_END = [
+  { weight: 0.77, broomY: 0.79, turn: -1, sweepFrom: -10 },
+  { weight: 0.84, broomY: -0.08, turn: -1, sweepFrom: -9 },
+  { weight: 0.28, broomY: 1.5, turn: -1, sweepFrom: -12 },
+  { weight: 0.36, broomY: -1.64, turn: 1, sweepFrom: -8 },
+];
+const WATCH_FROM = -12;
+const PICTURE_AT = -3.7;
 const FRAMES_AT_ONCE = 40; // while nothing needs to be seen
 
 const game = await serveGame();
@@ -41,7 +50,7 @@ await page.addInitScript(() => {
 });
 
 /** The player's side: a planner's advice, thrown with a loose hand, and brooms by the same advice. */
-async function sitDown(last) {
+async function sitDown({ finalEnd, watchFrom, pictureAt }) {
   const [ai, solver] = await Promise.all([import('./src/play/skip-ai.js'), import('./src/core/shot-solver.js')]);
   const { session, renderer } = globalThis.broomline;
   const card = document.getElementById('card');
@@ -54,6 +63,7 @@ async function sitDown(last) {
   session.startMatch('quick');
   card.close();
   let advice = null;
+  let planned = null; // red's stone of the final end that is being played
   let sweeping = false;
   const table = { watching: false, photographed: false, liftBrooms: false };
   globalThis.table = table;
@@ -63,25 +73,29 @@ async function sitDown(last) {
     if (session.canAim) return 'aim';
     const { world } = session.match;
     const wanted = session.isSliding && session.slidingTeam === 'red' && (isLast()
-      ? world.delivered?.x > last.sweepFrom && !table.liftBrooms
+      ? world.delivered?.x > planned.sweepFrom && !table.liftBrooms
+      : planned ? world.delivered?.x > planned.sweepFrom
       : Boolean(advice) && ai.rivalWantsSweep(world.ice, world.delivered, advice));
     if (wanted !== sweeping && session.isSliding) {
       sweeping = wanted;
       return sweeping ? 'down' : 'up';
     }
-    if (isLast() && !table.watching && world.delivered?.x > last.watchFrom) return 'watch';
-    return isLast() && !table.photographed && world.delivered?.x > last.pictureAt ? 'picture' : null;
+    if (isLast() && !table.watching && world.delivered?.x > watchFrom) return 'watch';
+    return isLast() && !table.photographed && world.delivered?.x > pictureAt ? 'picture' : null;
   };
   table.chooseShot = () => {
     const { match, random } = session;
-    if (isLast()) return { ...last, isLast: true };
+    if (match.end === match.ends) {
+      planned = finalEnd[finalEnd.length - match.stonesLeft('red')];
+      return { ...planned, isLast: isLast() };
+    }
     const planning = ai.planShot(match, random, ai.SKILL.player);
     let step;
     do step = planning.next(); while (!step.done);
     const lead = match.score.red - match.score.yellow;
     const early = lead > 2 ? 1 : 0.1;
     const third = lead > 0 ? 0.9 : 0.1;
-    const looseness = match.end <= 2 ? early : match.end === 3 ? third : 0.45;
+    const looseness = match.end <= 2 ? early : third;
     advice = looseness > 0.4 ? null : step.value;
     const off = () => (random.next() - 0.5) * looseness;
     return {
@@ -121,7 +135,7 @@ try {
   await page.goto(`${game.origin}/?seed=${SEED}`);
   await page.waitForFunction(() => globalThis.broomline && globalThis.document.getElementById('card').open);
   await page.keyboard.press('Enter');
-  await page.evaluate(sitDown, LAST);
+  await page.evaluate(sitDown, { finalEnd: FINAL_END, watchFrom: WATCH_FROM, pictureAt: PICTURE_AT });
   await page.keyboard.down('KeyF');
   await page.evaluate((frames) => { globalThis.framesAtOnce = frames; }, FRAMES_AT_ONCE);
   for (;;) {

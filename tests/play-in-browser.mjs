@@ -451,12 +451,13 @@ async function playCalls() {
     assert.ok(title.startsWith(words), `${title} at ${at}`);
   }
   await shoot('calls-past');
-  await page.keyboard.down('Space');
-  await page.waitForTimeout(700);
+  await page.keyboard.down('Space'); // tried anyway, but let go at once: too short to count wherever it began
+  await until('broomline.session.match.lastThrow.sweep.steps > 0');
   await page.keyboard.up('Space');
   await until("document.getElementById('card').open");
   check(await callFacts(), ['wick', false, false, false, 0]);
   assert.match(await page.locator('#card').textContent(), /begun past the band/);
+  assert.ok((await callFacts()).sweep.steps < 100);
   await shoot('calls-past-result');
   await call('All calls');
   await call('Full speed');

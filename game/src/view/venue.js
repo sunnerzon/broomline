@@ -24,13 +24,9 @@ export function paintIceLettering(ctx) {
     letter(ctx, 'BROOMLINE', x, -1.12, 0.42, RINK.ringBlue);
     letter(ctx, 'EVERY SWEEP COUNTS', x, 1.12, 0.2, RINK.ringBlue);
   }
-  ctx.globalAlpha = 0.82;
-  paintCrest(ctx, -5.3, 1.5, 0.44);
-  ctx.globalAlpha = 0.74;
-  letter(ctx, 'LAST ROCK CLUB', -3.18, 1.38, 0.23, RINK.navy);
-  ctx.fillStyle = RINK.hogRed;
-  ctx.fillRect(-4.62, 1.58, 2.88, 0.24);
-  letter(ctx, 'NIGHT FINAL', -3.18, 1.7, 0.15, '#ffffff');
+  ctx.globalAlpha = 0.55; // small and along the boards: the ice itself is what there is to read
+  paintCrest(ctx, -5.55, 2.08, 0.15);
+  letter(ctx, 'LAST ROCK CLUB', -4.52, 2.08, 0.115, RINK.navy);
   ctx.globalAlpha = 1;
 }
 

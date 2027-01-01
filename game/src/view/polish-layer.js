@@ -83,15 +83,15 @@ export class PolishLayer {
         const above = row > 0 ? soft[column * ROWS + row - 1] : 0;
         const below = row < ROWS - 1 ? soft[column * ROWS + row + 1] : 0;
         // An old track is deep and cool with darker rims; what this stone's crew has just swept shines
-        // pale over it. Either is only as strong as the polish is.
+        // white over it, edged in bright cyan. Either is only as strong as the polish is.
         const before = this.earlierIce ? this.earlier[column * ROWS + row] : p;
         const fresh = p > before ? Math.min(1, (p - before) / Math.max(0.12, 1 - before)) : 0;
         const rim = p > 0 ? Math.min(1, (p - Math.min(above, below, p)) / p) : 0;
         const i = (row * COLUMNS + column) * 4;
-        data[i] = 92 + fresh * 142 - rim * (72 + fresh * 30);
-        data[i + 1] = 188 + fresh * 64 - rim * (72 + fresh * 8);
-        data[i + 2] = 222 + fresh * 33 - rim * 38;
-        data[i + 3] = p * (188 + rim * 40);
+        data[i] = 92 + fresh * 163 - rim * (72 + fresh * 183);
+        data[i + 1] = 188 + fresh * 67 - rim * (72 - fresh * 12);
+        data[i + 2] = 222 + fresh * 33 - rim * (38 - fresh * 38);
+        data[i + 3] = p * (188 + Math.max(rim * 40, fresh * 64));
       }
     }
     this.ctx.putImageData(this.image, 0, 0, from, 0, to - from + 1, ROWS);
