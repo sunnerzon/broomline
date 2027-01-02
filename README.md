@@ -45,7 +45,7 @@ After a last stone that ran on polish, the result offers *Same throw, fresh ice*
 
 *One or the Hammer* starts in the end before the last: Red leads 2:1, holds the hammer and has one stone, with Gold on the tee. Tap Gold away and stay, and it is 3:1, but Gold throws last in the final end. Hit hard so that both stones roll out, and it stays 2:1 with the hammer still Red's. The final end is then played in full against the ordinary rival, and only winning the match solves it. The point is the safer stone. Thrown with a rough aim (weight within 3, broom within 10 cm), the tap scored 100 times in 100 and the blank came off 72 times, the other 28 giving Gold a steal. Neither choice is promised to win: with the game's own skip calling both sides, Red won 56 of 65 final ends begun at 3:1 without the hammer and 59 of 63 begun at 2:1 with it. That is a small sample of the computer against itself, not of people playing.
 
-A miss can be retried at once. The list counts what has been solved until the page is closed. A match left between two ends for the challenges can be resumed from the list.
+A miss can be retried at once. The challenge board lists all five with their goals and, through a window on the rink, shows the chosen one as it really lies; Last stone, Quick 4×4 and Club 8×8 start from there too. It counts what has been solved until the page is closed. A match left between two ends for the challenges can be resumed from the list.
 
 **The match.** 4 ends of 4 stones a side, or 8 ends of 8. The rival rehearses draws, guards and take-outs on the same physics, with its own hand error, and picks by the score, the hammer and the stones left. Ends count by the sport's rules: only the closest side scores, the scoring side gives up the hammer, a blank end keeps it, and a tie goes to an extra end. Distances within 1 mm measure as level: if the closest stones of both sides are level the end is blank, and a further stone level with the rival's best does not count. A free guard zone protects early guards (the first 3 stones of a short end, the first 5 of a long one).
 
@@ -63,7 +63,7 @@ On the last stone of a match, while sweeping still decides the count, two landin
 | Throw | let go | Enter |
 | Sweep | hold SWEEP | hold Space |
 | Faster slide | | hold F |
-| Map and line score | the map button | N |
+| Map and line score, with the rival's call | the map button | N |
 | Sound | the sound button | M |
 
 A pull of less than 24 pixels is taken as a change of mind and does not throw.
@@ -81,11 +81,14 @@ python3 -m http.server 8080 --directory game
 ```sh
 sh tests/run-all.sh                             # rules, ice memory, challenges, last-stone views, whole matches
 node tests/play-in-browser.mjs takeout          # real mouse and keyboard; needs Playwright
+node tests/play-club-match.mjs                  # a whole club match, 8 ends of 16 stones
 node tests/play-for-the-title.mjs sweep         # a whole match to a level last stone; `leave` lifts the brooms
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges`, `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `hammer-one` and `hammer-blank` (a point or a blank end, then the final end to its finish), `old-track` (a last stone on polish an earlier one left), `picture-compare` `picture-double` (an earlier picture, now in `captures/`) and `timing` (each takes a picture), `timing-late` (the same comparison begun from the late sweep), `calls` (the fourth screenshot: wrong route, no sweep, practice, then both routes) and `call-direct` and `call-wick` (each route nine times at full speed, the key early, on time and late) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges` (the fourth screenshot, taken after three are really solved), `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `hammer-one` and `hammer-blank` (a point or a blank end, then the final end to its finish), `old-track` (a last stone on polish an earlier one left), `picture-compare` `picture-double` (an earlier picture, now in `captures/`) and `timing` (each takes a picture), `timing-late` (the same comparison begun from the late sweep), `calls` (an earlier picture, now in `captures/`: wrong route, no sweep, practice, then both routes) and `call-direct` and `call-wick` (each route nine times at full speed, the key early, on time and late) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+
+`play-club-match.mjs` takes the second screenshot, in end 5 of a club match with a fixed seed: 128 stones thrown, Red's by mouse and swept with Space on a planner's advice, Gold's by the ordinary rival. After every end it checks that one side at most has scored, that the line score adds up to the score and that the hammer went the right way; at each of Gold's stones it compares the panel and the call with the match and Gold's plan.
 
 `play-for-the-title.mjs` takes the first screenshot. It plays a whole quick match with a fixed seed, throwing loosely on purpose when ahead, to a last stone at 2:2. Swept on, Red wins 3:2; with the brooms up, Gold wins 5:2. In the final end Red's four stones are set ones, each thrown and swept for real: the broad blue track in the picture is what the third of them left, and the white lane edged in cyan is the last stone's own. Both endings are played out and must match what the picture says.
 
@@ -95,7 +98,7 @@ The hall is the Last Rock Club at its Night Final: graphite boards with a line o
 
 The camera is always straight overhead. It shows the full width of the sheet for aiming and sliding, moves in just before a hard hit, on to the next one, and for the count, and scales evenly, so stones and rings keep their true sizes. The map appears while aiming and while a stone is far from the house.
 
-`design/curling-r2-1230/` holds the mock-ups the present look follows; `design/final/` and `design/championship/` are earlier ones. All are generated concept pictures and references only: none is a screenshot and none is loaded by the game. The rink, stones, sweepers, trails and sound are generated by the code in `game/src/`, with no image or sound files. The pictures in `screenshots/` and `captures/` are captures of the running game; `captures/` is not part of the hand-in, and `tests/records/` keeps the raw lines of the full-speed sweeping samples.
+`design/curling-r2-1230/` holds the mock-ups the present look follows; `design/final/` and `design/championship/` are earlier ones. All are generated concept pictures and references only: none is a screenshot and none is loaded by the game. The rink, stones, sweepers, trails and sound are generated by the code in `game/src/`, with no image or sound files. The pictures in `screenshots/` and `captures/` are captures of the running game; `captures/` is not part of the hand-in, and `tests/records/` keeps the raw lines of the full-speed sweeping samples and of the runs behind the second and fourth screenshots.
 
 ## Known issues
 

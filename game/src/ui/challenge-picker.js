@@ -1,22 +1,25 @@
 import { CHALLENGES } from '../play/challenges.js';
+import { endLabel } from './scoreboard.js';
 
 /**
- * The list of challenges. Choosing one sets it out on the ice behind the card,
- * so what is seen on the right is the challenge itself.
+ * The board of challenges: the list at the left, and at the right an open window on the ice,
+ * where the chosen challenge really lies set out.
  */
-export function pickerCard(selectedId, progress) {
-  const rows = CHALLENGES.map((challenge) => {
+export function pickerCard(selectedId, progress, match) {
+  const chosen = CHALLENGES.find((challenge) => challenge.id === selectedId);
+  const rows = CHALLENGES.map((challenge, index) => {
     const selected = challenge.id === selectedId;
     const solved = progress.isSolved(challenge.id);
     const state = [solved && 'Complete', selected && 'Selected'].filter(Boolean).join(' · ') || 'Not completed';
     return `<button type="button" class="challenge${selected ? ' selected' : ''}${solved ? ' solved' : ''}" data-challenge="${challenge.id}" aria-pressed="${selected}">
-      <b>${challenge.name}</b><em>${state}</em><span>${challenge.hint}</span><i>${challenge.goal}</i></button>`;
+      <span>${index + 1}</span><b>${challenge.name}</b><i>${challenge.goal}</i><em>${state}</em></button>`;
   }).join('');
   return {
     label: 'Tactical challenges',
-    body: `<div class="picker-head"><h1>Tactical challenges</h1><strong>${progress.count} of ${CHALLENGES.length} complete</strong></div>
-      <p class="muted">Each has more than one way. The stones decide.</p>
-      <div class="challenge-list">${rows}</div>`,
+    board: true,
+    body: `<div class="picker-head"><span>BROOMLINE</span><h1>Tactical challenges</h1><strong>${progress.count} of ${CHALLENGES.length} complete</strong></div>
+      <div class="challenge-list">${rows}</div>
+      <div class="preview"><p><b>${chosen.name}</b><span>${chosen.hint}</span><em>${endLabel(match)}<u><i class="red">Red</i> ${match.score.red}:${match.score.yellow} <i class="yellow">Gold</i></u></em></p></div>`,
   };
 }
 

@@ -124,12 +124,12 @@ function openPicker(id = (session.progress.nextOpen() ?? CHALLENGES[0]).id) {
   const elsewhere = session.paused
     ? [{ name: 'Back to the match', wide: true, run: returnToMatch }]
     : [
-      { name: 'Last stone', run: () => { restartOpening(); openCard(openingCard, openingOptions()); } },
-      { name: 'Quick match', run: () => startMatch('quick') },
-      { name: 'Club match', run: () => startMatch('club') },
+      { name: 'Last stone', detail: 'One final decision', place: 'third', run: () => { restartOpening(); openCard(openingCard, openingOptions()); } },
+      { name: 'Quick 4×4', detail: 'Four ends • four stones a side', place: 'third', run: () => startMatch('quick') },
+      { name: 'Club 8×8', detail: 'Eight ends • eight stones a side', place: 'third', run: () => startMatch('club') },
     ];
-  const calls = session.challenge.timing ? [{ name: 'Call your contact', detail: `Name the hit, then sweep it yourself • ${session.calls.count} of 2 mastered`, wide: true, run: openCalls }] : [];
-  openCard(pickerCard(id, session.progress), [{ name: 'Play selected challenge', run: () => {} }, ...calls, ...elsewhere]);
+  const calls = session.challenge.timing ? [{ name: 'Call your contact', detail: `${session.calls.count} of 2 mastered`, place: 'beside', run: openCalls }] : [];
+  openCard(pickerCard(id, session.progress, session.match), [{ name: 'Play selected challenge', run: () => {} }, ...calls, ...elsewhere]);
   bindPicker(card.element, id, openPicker);
 }
 
@@ -300,7 +300,7 @@ function recordTrail(dt) {
 
 function moveCamera(dt) {
   const { stones, delivered } = session.match.world;
-  director.direct(renderer.camera, { stones, delivered, sliding: session.isSliding, counted: counting.length > 0 || Boolean(session.match.result), cardOpen: card.isOpen }, dt);
+  director.direct(renderer.camera, { stones, delivered, sliding: session.isSliding, counted: counting.length > 0 || Boolean(session.match.result), cardOpen: card.isOpen, preview: card.preview }, dt);
 }
 
 /** The map helps to aim and to follow a stone that is still far from the house. */
@@ -361,11 +361,16 @@ function updateInterface(dt) {
     stones: match.world.stones,
     camera: renderer.camera,
   });
-  const previewing = cardOpen && session.challenge && match.phase === 'ready';
+  const previewing = cardOpen && !card.preview && session.challenge && match.phase === 'ready';
   banner.hidden = !previewing;
   if (previewing) setText(banner, `${session.challenge.name} • ${session.challenge.goal}`);
   const phase = phaseName({ match, sweepState, isOpening: session.isOpening, challenge: session.problem, comparing: session.comparison?.way, cardOpen, playerThrows: match.throwing === PLAYER });
-  scoreboard.update(match, phase, { full: mapPinned && !cardOpen && !match.result });
+  const rivalStone = session.isSliding && session.slidingTeam !== PLAYER;
+  scoreboard.update(match, phase, {
+    full: mapPinned && !cardOpen && !match.result,
+    title: session.challenge || session.isOpening ? '' : `${match.format} match`,
+    call: rivalStone && session.plan ? CUES.rivalCall(session.plan)[0] : '',
+  });
   sheetMap.hidden = !mapShown();
   resultBanner.update(match, {
     visible: Boolean(match.result) && !isCovered(),

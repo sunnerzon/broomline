@@ -10,7 +10,12 @@ export class ShotDirector {
     this.closeUp = null;
   }
 
-  direct(camera, { stones, delivered, sliding, counted, cardOpen }, dt) {
+  direct(camera, { stones, delivered, sliding, counted, cardOpen, preview }, dt) {
+    if (preview) {
+      this.closeUp = null;
+      camera.lookInto(preview);
+      return;
+    }
     if (!sliding || cardOpen) {
       this.closeUp = null;
       if (counted && !cardOpen) camera.lookAtCount();

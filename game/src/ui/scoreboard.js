@@ -10,9 +10,9 @@ export class Scoreboard {
     this.shown = new Map();
   }
 
-  update(match, phaseName, { full = false } = {}) {
+  update(match, phaseName, { full = false, title = '', call = '' } = {}) {
     this.lineScore.hidden = !full;
-    if (full) this.write(this.lineScore, lineScoreTable(match));
+    if (full) this.write(this.lineScore, `${title && `<h2>${title}</h2>`}${lineScoreTable(match)}${call && `<p>${call}</p>`}`);
     setText(byId('end-label'), endLabel(match).replaceAll(' / ', '/').replace('Extra end', 'Extra'));
     setText(byId('phase-label'), phaseName);
     setText(byId('big-score'), `${match.score.red}:${match.score.yellow}`);
@@ -42,7 +42,7 @@ export const endLabel = (match) => (match.isExtraEnd ? `Extra end ${match.end - 
 /** One row a side: a dash until an end is played, then its points. */
 export function lineScoreTable(match) {
   const ends = Array.from({ length: Math.max(match.ends, match.end) }, (_, i) => i + 1);
-  const heads = ends.map((end) => `<th>${end > match.ends ? `X${end - match.ends}` : end}</th>`).join('');
+  const heads = ends.map((end) => `<th${end === match.end && !match.result ? ' class="now"' : ''}>${end > match.ends ? `X${end - match.ends}` : end}</th>`).join('');
   const rows = ['red', 'yellow'].map((team) => {
     const cells = ends.map((end) => {
       const played = match.lineScore.find((entry) => entry.end === end);

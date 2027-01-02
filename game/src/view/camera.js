@@ -2,6 +2,7 @@ import { SHEET_END, SHEET_START } from '../core/sheet.js';
 
 const VIEW_WIDTH_METRES = 4.95;    // the sheet and a sliver of board on each side
 const HOUSE_RIGHT_EDGE = 3.32;      // past the wall behind the house, as far as the first rows
+const FRAMED = { from: -4.62, to: 1.98 }; // from before the farthest guard of any challenge to the back of the house
 const STONE_SCREEN_FRACTION = { far: 0.42, near: 0.2 }; // how far across the picture a running stone is kept
 const HOUSE_COMES_IN = { from: -13, to: -6 };           // metres: over this stretch the view moves on ahead to the house
 const LOOK_AHEAD_SECONDS = 0.35;
@@ -54,11 +55,15 @@ export class Camera {
   /** The count: the house a little right of the middle, room for the result at its left. */
   lookAtCount() { this.shot = { name: 'count' }; }
 
+  /** The house and its guards inside one window of the page, while a board covers the rest. */
+  lookInto(frame) { this.shot = { name: 'wide', frame }; }
+
   /** Kick for a hard hit; 1 is about as strong as it should get. */
   shake(amount) { this.shakeAmount = Math.min(1, Math.max(this.shakeAmount, amount)); }
 
   target() {
-    const { name, stone, x, y } = this.shot;
+    const { name, stone, x, y, frame } = this.shot;
+    if (frame) return this.targetInto(frame);
     const zoom = ZOOMS[name];
     const half = this.viewport.width / (this.baseScale * zoom) / 2;
     if (name === 'hit') return { x, y, zoom };
@@ -70,6 +75,16 @@ export class Camera {
     const { far, near: close } = STONE_SCREEN_FRACTION;
     const wanted = stone.x + lead + half * (1 - (far + (close - far) * near) * 2);
     return { x: Math.min(house, Math.max(SHEET_START + half, wanted)), y: 0, zoom };
+  }
+
+  targetInto(frame) {
+    const scale = Math.min(frame.height / VIEW_WIDTH_METRES, frame.width / (FRAMED.to - FRAMED.from));
+    const { viewport } = this;
+    return {
+      x: (FRAMED.from + FRAMED.to) / 2 + (viewport.x + viewport.width / 2 - frame.x - frame.width / 2) / scale,
+      y: (viewport.y + viewport.height / 2 - frame.y - frame.height / 2) / scale,
+      zoom: scale / this.baseScale,
+    };
   }
 
   settle() {

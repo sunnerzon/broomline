@@ -1,0 +1,13 @@
+node tests/play-club-match.mjs (seed 8): the run behind screenshots/2-club-match.jpg, and node tests/play-in-browser.mjs challenges: the run behind 4-tactical-challenges.jpg
+end 1: hammer red, red 2, 2:0
+end 2: hammer yellow, yellow 1, 2:1
+end 3: hammer red, blank 0, 2:1
+end 4: hammer red, red 2, 4:1
+end 5: hammer yellow, red 1, 5:1
+end 6: hammer yellow, red 1, 6:1
+end 7: hammer yellow, red 4, 10:1
+end 8: hammer yellow, yellow 1, 10:2
+red wins 10:2; 64 + 64 stones, Space pressed for 32 sweeps, gold called {"draw":34,"guard":5,"takeout":25}
+picture: {"format":"club","ends":8,"stonesPerTeam":8,"end":5,"delivered":11,"score":{"red":4,"yellow":1},"lineScore":[{"end":1,"hammer":"red","team":"red","points":2},{"end":2,"hammer":"yellow","team":"yellow","points":1},{"end":3,"hammer":"red","team":null,"points":0},{"end":4,"hammer":"red","team":"red","points":2}],"hammer":"yellow","result":null,"winner":null,"phase":"sliding","team":"yellow","call":"takeout","swept":false,"stones":[{"id":"red-e5-3","team":"red","x":0.7,"y":-0.45,"moving":false},{"id":"yellow-e5-4","team":"yellow","x":0.07,"y":0.09,"moving":false},{"id":"red-e5-5","team":"red","x":0.43,"y":-0.78,"moving":false},{"id":"yellow-e5-6","team":"yellow","x":-0.5,"y":-1.28,"moving":false},{"id":"red-e5-7","team":"red","x":-0.89,"y":-1.1,"moving":false},{"id":"yellow-e5-8","team":"yellow","x":-3.04,"y":0.13,"moving":false},{"id":"red-e5-9","team":"red","x":-0.75,"y":0.02,"moving":false},{"id":"yellow-e5-10","team":"yellow","x":-0.38,"y":0.35,"moving":false},{"id":"red-e5-11","team":"red","x":0.06,"y":-0.4,"moving":true},{"id":"yellow-e5-12","team":"yellow","x":-0.73,"y":-0.46,"moving":true}]}
+no console errors, no outside requests
+challenges: two points refused, retry, three solved, fresh-ice comparison, progress and return to a match

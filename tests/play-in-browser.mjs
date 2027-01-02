@@ -160,6 +160,19 @@ async function playSweepStates() {
   console.log('sweep button, Space, blur, low, spent, sound and restart behave');
 }
 
+/** The window of the board shows the chosen challenge itself: every stone of the match, whole and clear of the lettering. */
+async function checkPreview() {
+  await until('broomline.renderer.camera.zoom === broomline.renderer.camera.target().zoom && broomline.renderer.camera.centreX === broomline.renderer.camera.target().x');
+  const { frame, stones, width, title, name } = await read(`(() => { const { session, renderer: { camera } } = broomline;
+    const { left, right, top, bottom, width } = document.querySelector('.preview').getBoundingClientRect();
+    const edge = (selector, side) => document.querySelector(selector).getBoundingClientRect()[side];
+    return { frame: { left, right, top: edge('.preview p', 'bottom'), bottom: edge('#card .primary', 'top') }, width: width / innerWidth, title: document.querySelector('.preview b').textContent, name: session.challenge.name,
+      stones: session.match.world.stones.map((s) => ({ ...camera.toScreen(s.x, s.y), r: 0.15 * camera.scale })) }; })()`);
+  assert.equal(title, name);
+  assert.ok(width > 0.55, `the ice takes ${width} of the page`);
+  for (const { x, y, r } of stones) assert.ok(x - r > frame.left && x + r < frame.right && y - r > frame.top && y + r < frame.bottom, `a stone at ${x}, ${y} lies outside the window`);
+}
+
 /** Fails, retries and solves the three challenges, checking the list after each. */
 async function playChallenges() {
   const list = () => page.evaluate(() => [...document.querySelectorAll('[data-challenge] em')].map((e) => e.textContent));
@@ -176,6 +189,10 @@ async function playChallenges() {
   };
   await page.getByRole('button', { name: /^Challenges/ }).click();
   assert.deepEqual(await list(), ['Selected', 'Not completed', 'Not completed', 'Not completed', 'Not completed']);
+  for (let i = 0; i < 5; i++) {
+    await checkPreview();
+    await page.keyboard.press('ArrowDown');
+  }
   await page.getByRole('button', { name: 'Play selected challenge' }).click();
   assert.equal(await playOne(OPENING_SHOTS.takeout, 'guard-two-points'), 'Not this time');
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -197,7 +214,11 @@ async function playChallenges() {
   assert.equal(await page.getByRole('button', { name: 'Same throw' }).count(), 0);
   await page.getByRole('button', { name: 'All challenges' }).click();
   assert.deepEqual(await list(), ['Complete', 'Complete', 'Complete', 'Selected', 'Not completed']);
-  await page.getByRole('button', { name: 'Quick match' }).click();
+  assert.equal(await page.locator('.picker-head strong').textContent(), '3 of 5 complete');
+  await checkPreview();
+  await page.mouse.move(640, 30); // off every button
+  await shoot('4-tactical-challenges');
+  await page.getByRole('button', { name: 'Quick 4×4' }).click();
   await page.waitForTimeout(200);
   const facts = await matchFacts();
   assert.deepEqual([facts.end, facts.score, await read('broomline.session.challenge')], [1, { red: 0, yellow: 0 }, null]);
@@ -371,7 +392,7 @@ async function compareTiming(own) {
   for (const [way, run] of Object.entries({ early, late })) {
     const said = (await page.locator(`#same-throw [data-way="${way}"]`).textContent()).replace(/\s+/g, ' ');
     console.log(`timing by hand ${own}: ${way} ${JSON.stringify(run)} | ${said.trim()}`);
-    for (const words of [`${(run.sweep.steps / 100).toFixed(1)} s`, `${run.score.red}:${run.score.yellow}`, `${-run.sweep.to.toFixed(1)} m`]) assert.ok(said.includes(words), words);
+    for (const words of [`${(run.sweep.steps / 100).toFixed(1)} s`, `${run.score.red}:${run.score.yellow}`, `${(-run.sweep.to).toFixed(1)} m`]) assert.ok(said.includes(words), words);
   }
   assert.equal(early.sweep.steps, late.sweep.steps);
   assert.deepEqual([early.met[0], early.winner, late.met[0], late.winner], ['yellow-guard', 'yellow', 'yellow-shot', 'red']);

@@ -57,7 +57,16 @@ body { background: var(--midnight); color: var(--light); font: 14px/1.3 system-u
 #decision span { color: #d3dfe9; font-size: 14.5px; max-width: 235px; }
 #challenge-banner { top: calc(var(--ice-top) + 16px); right: 130px; padding: 9px 18px; font-size: 19px; font-style: italic; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 #sheet-map { position: fixed; border-radius: 3px; box-shadow: 0 0 0 3px #111820, 0 3px 12px rgb(12 26 44 / .4); pointer-events: none; }
-#line-score { left: 15px; top: calc(var(--ice-top) + 58px); padding: 4px 10px 6px; }
+#line-score { --end-width: 37px; left: 18px; top: calc(var(--ice-top) + 58px); overflow: hidden; }
+#line-score h2 { margin: 0; padding: 5px 14px 3px; font-size: 36px; line-height: 1.1; font-style: italic; font-weight: 800; text-transform: uppercase; }
+#line-score .line-score { margin: 0 8px 5px 14px; }
+#line-score .line-score thead th { font-size: 15px; }
+#line-score .line-score thead th:first-child { padding: 0; font-size: 11px; }
+#line-score .line-score thead .now { color: #111820; background: var(--cyan); border-radius: 3px; }
+#line-score .line-score tbody th { min-width: 88px; font-size: 17px; }
+#line-score .line-score tbody td { font-size: 23px; }
+#line-score .line-score tbody .total { font-size: 27px; }
+#line-score p { margin: 0; padding: 2px 14px 4px; color: #17202a; background: linear-gradient(#ffd45c, #dca11c); font-size: 25px; font-style: italic; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
 
 /* The count: what was thrown, on which ice, and what it scored */
 #result-banner { --side: #46525e; position: fixed; left: 26px; top: calc(var(--ice-top) + 150px); width: 306px; overflow: hidden; display: grid; text-align: center; font-style: italic; font-weight: 800; text-transform: uppercase; white-space: nowrap; background: #111820; border: 3px solid #e8eef4; border-radius: 10px; box-shadow: 0 10px 26px rgb(12 26 44 / .45); transform: skewX(-5deg); pointer-events: none; }
@@ -150,20 +159,44 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 #card .actions.thirds button:not(.primary, .wide) b { font-size: 14px; }
 #card .actions.thirds button small { font-size: 12px; }
 
-/* The challenge list inside the card */
-#card .picker-head { display: flex; align-items: baseline; justify-content: space-between; }
-#card .picker-head h1 { margin: 0; font-size: 25px; }
-#card .picker-head strong { color: var(--cyan); font-size: 14px; text-transform: uppercase; }
-.challenge-list { display: grid; gap: 7px; margin-top: 8px; }
-.challenge { position: relative; padding: 6px 13px; display: grid; grid-template-columns: 1fr auto; row-gap: 1px; text-align: left; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; }
-.challenge b { font-size: 18px; text-transform: uppercase; }
-.challenge em { color: var(--muted); font-size: 11.5px; font-style: normal; font-weight: 700; text-transform: uppercase; }
-.challenge span { color: var(--muted); font-size: 15px; }
-.challenge i { color: var(--gold); font-size: 14px; text-align: right; font-style: normal; font-weight: 700; text-transform: uppercase; }
+/* The board of challenges: a whole page with one window, through which the ice itself is seen */
+#card.board { inset: 0 !important; width: 100%; max-width: none; height: 100%; max-height: none; overflow: hidden; padding: 0 18px 18px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+#card.board[open] { display: grid; grid-template: 60px minmax(0, 1fr) minmax(56px, 12%) / repeat(60, minmax(0, 1fr)); gap: 14px 0; }
+#card.board .actions { display: contents; }
+.picker-head { grid-column: 1 / -1; z-index: 1; display: flex; align-items: center; gap: 40px; font-style: italic; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
+.picker-head span { font-size: 31px; }
+#card .picker-head h1 { margin: 0; font-size: 35px; color: var(--cyan); }
+.picker-head strong { margin-left: auto; padding: 4px 16px 5px; color: #10231d; background: #7fe3c4; border-radius: 5px; font-size: 24px; }
+.preview { grid-area: 2 / 25 / 3 / -1; border: 3px solid #e8eef4; border-radius: 10px; box-shadow: 0 0 0 200vmax #111a23; } /* its shadow is the board */
+#card .preview p { margin: 0; padding: 7px 16px 8px; display: grid; grid-template-columns: 1fr auto; border-radius: 6px 6px 0 0; background: rgb(17 24 32 / .94); font-style: italic; }
+.preview b { font-size: 31px; font-weight: 800; line-height: 1.15; text-transform: uppercase; }
+.preview p > span { grid-row: 2; color: #d3dfe9; font-size: 17px; }
+.preview em { grid-row: 1 / 3; grid-column: 2; display: grid; align-content: center; justify-items: end; color: var(--muted); font-size: 15px; font-weight: 800; text-transform: uppercase; }
+.preview em u { color: var(--light); font-size: 23px; line-height: 1.15; text-decoration: none; }
+.challenge-list { grid-area: 2 / 1 / 3 / 25; z-index: 1; margin-right: 12px; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 10px; }
+.challenge { padding: 4px 16px 5px; display: grid; grid-template-columns: 42px 1fr auto; align-content: center; text-align: left; background: var(--panel-alt); border: 2px solid var(--border); border-radius: 9px; }
+.challenge span { grid-row: 1 / 3; align-self: center; color: var(--cyan); font-size: 40px; font-style: italic; font-weight: 800; }
+.challenge b { grid-column: 2 / 4; font-size: 32px; font-style: italic; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+.challenge i { color: var(--gold); font-size: 25px; font-weight: 800; }
+.challenge em { align-self: end; color: var(--muted); font-size: 15.5px; font-style: normal; font-weight: 700; text-transform: uppercase; }
 .challenge:hover { background: #2b3c4f; }
 .challenge.solved em { color: #7fe3c4; }
-.challenge.selected { background: #33475b; border: 2px solid #f8fafc; padding: 5px 12px; box-shadow: inset 5px 0 0 var(--team-red); }
-.challenge.selected em, .challenge.selected span { color: #f8fafc; }
+.challenge.solved em::before { content: "✓ "; font-size: 28px; line-height: .7; }
+.challenge.selected { background: #f1f6fa; border-color: #fff; color: #111820; box-shadow: inset 8px 0 0 var(--team-red); }
+.challenge.selected i, .challenge.selected span { color: #a81623; }
+.challenge.selected em { color: #111820; }
+#card.board button { z-index: 1; align-content: center; }
+#card.board .actions button b { font-size: 26px; font-style: italic; font-weight: 800; line-height: 1.15; }
+#card.board .actions button small { font-size: 15.5px; }
+#card.board .actions .primary { grid-area: 2 / 25 / 3 / -1; align-self: end; margin: 0 17px 15px; padding: 15px 9px; }
+#card.board .actions .beside { grid-area: 2 / 47 / 3 / -1; align-self: end; margin: 0 17px 15px 0; padding: 12px 4px; background: #111820; }
+#card.board .actions .beside b { font-size: 18px; }
+#card.board .actions .primary b { font-size: 31px; }
+#card.board .actions .primary:has(+ .beside) { grid-column-end: 47; margin-right: 12px; }
+#card.board .actions .primary:has(+ .beside) b { font-size: clamp(18px, 2vw, 31px); white-space: nowrap; }
+#card.board .actions .third { grid-row: 3; grid-column: span 20; margin-right: 12px; }
+#card.board .actions .third:last-child { margin-right: 0; }
+#card.board .actions .wide { grid-row: 3; }
 
 @media (max-width: 1180px) {
   #wordmark { font-size: 24px; }
@@ -189,10 +222,6 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
   #card .line-score tbody td, #card .line-score tbody th { height: 25px; }
   #card .table-frame { margin-bottom: 8px; }
   #card .actions { margin-top: 8px; gap: 7px 10px; }
-  .challenge-list { gap: 5px; }
-  .challenge { padding: 4px 11px; }
-  .challenge b { font-size: 15px; }
-  .challenge span { font-size: 12.5px; }
   #card .actions button, #card .actions .primary { padding: 7px; }
 }
 @media (max-height: 680px) {
@@ -204,10 +233,28 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
   #card .actions { margin-top: 5px; gap: 5px 8px; }
   #card .actions button, #card .actions.thirds button:not(.primary), #card .actions .primary { padding: 5px; }
   #card .actions .primary b { font-size: 16px; }
-  #card .picker-head h1 { font-size: 20px; }
-  .challenge-list { margin-top: 3px; }
-  .challenge { padding: 2px 11px; }
-  .challenge.selected { padding: 1px 10px; }
+}
+
+@media (max-width: 1180px), (max-height: 740px) {
+  #card.board { padding: 0 12px 12px; }
+  #card.board[open] { row-gap: 9px; }
+  .picker-head { gap: 24px; }
+  .picker-head span, #card .picker-head h1 { font-size: 24px; }
+  .picker-head strong { font-size: 19px; }
+  .challenge-list { gap: 7px; }
+  .challenge { padding: 2px 12px; grid-template-columns: 34px 1fr auto; }
+  .challenge b { font-size: 21px; }
+  .challenge span { font-size: 26px; }
+  .challenge i { font-size: 17px; }
+  .challenge em { font-size: 12px; }
+  .preview b { font-size: 21px; }
+  .preview p > span { font-size: 14.5px; }
+  #card.board .actions button b { font-size: 20px; }
+  #card.board .actions button small { font-size: 13px; }
+  #card.board .actions .beside b { font-size: 14.5px; }
+  #card.board .actions .primary b { font-size: 23px; }
+  .challenge.solved em::before { font-size: 20px; }
+  #card.board .actions .primary, #card.board .actions .beside { padding: 5px; margin-bottom: 10px; }
 }
 
 /* Call Your Contact: two routes to call, each with the stones it meets in order */
