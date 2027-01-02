@@ -269,6 +269,21 @@ button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
 #card .route p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.25; color: #c5d2de; }
 @media (max-height: 740px) { #card .route svg { height: 52px; } #card .route { padding: 4px 10px 6px; } #card .route p { font-size: 12.5px; } }
 
+/* A goal of two parts in the result card, each met or missed */
+#card .conditions { margin: 2px 0 6px; padding: 0; list-style: none; display: grid; gap: 7px; }
+#card .conditions li { padding: 8px 12px; border: 1px solid var(--border); border-left: 6px solid #7fe3c4; border-radius: 7px; background: var(--panel-alt); font-size: 17px; font-weight: 700; }
+#card .conditions .missed { border-left-color: var(--red); }
+#card .conditions b { display: inline-block; min-width: 76px; color: #7fe3c4; font-style: italic; text-transform: uppercase; }
+#card .conditions .missed b { color: var(--red); }
+#card .conditions span { color: var(--muted); font-size: 14px; font-weight: 600; }
+
+/* The bar under the replay of a trap; the picture itself stays free */
+#story { position: fixed; inset: auto 0 0; width: 100%; max-width: none; height: 54px; margin: 0; padding: 0 22px; border: 0; border-top: 2px solid #4a5968; background: linear-gradient(#1b2530, #0d1319); color: #c5d2de; font-size: 15px; white-space: nowrap; }
+#story[open] { display: flex; align-items: center; justify-content: space-between; }
+#story::backdrop { background: none; }
+#story span b { margin-right: 12px; color: var(--light); font-size: 21px; font-style: italic; font-weight: 800; text-transform: uppercase; }
+#story button { height: 38px; padding: 0 18px; display: inline-flex; align-items: center; gap: 10px; border: 1px solid #ff8a90; border-radius: 5px; background: linear-gradient(#e23a46, #b01a27); color: var(--light); font-style: italic; font-weight: 800; text-transform: uppercase; }
+
 /* The same throw on two kinds of ice: lettering over the two halves drawn on the rink */
 #same-throw { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--light); font-style: italic; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 #same-throw::backdrop { background: none; }

@@ -17,6 +17,7 @@ import {
 import { SideBySide } from './side-by-side.js';
 import { drawStone, stoneScreenRadius } from './stone-art.js';
 import { drawContact, drawStruckPath, drawThrownPath } from './throw-story.js';
+import { drawEarlierRun, drawStoryTags } from './story-tags.js';
 import { Sweepers, drawSkipBroom } from './sweepers.js';
 
 const LEAVING_SECONDS = 0.5;       // a stone taken off the sheet fades rather than blinks out
@@ -129,6 +130,7 @@ export class RinkRenderer {
       drawProjectedStop(ctx, camera, state.projected, clock);
     }
 
+    for (const run of state.earlierRuns ?? []) drawEarlierRun(ctx, camera, run);
     if (state.thrown) drawThrownPath(ctx, camera, state.thrown.points, state.thrown.team);
     for (const run of state.struck) drawStruckPath(ctx, camera, run);
     for (const contact of state.contacts) drawContact(ctx, camera, contact);
@@ -148,6 +150,7 @@ export class RinkRenderer {
     this.spray.draw(ctx, camera);
     this.sweepers.draw(ctx, camera);
     this.impacts.draw(ctx, camera);
+    if (state.story) drawStoryTags(ctx, camera, state.story);
   }
 
   drawOverview(state) {

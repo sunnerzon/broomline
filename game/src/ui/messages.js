@@ -145,17 +145,21 @@ export function playOnCard(match) {
   return endCard(match, `${standing}. ${TEAM_NAMES[match.hammerNext]} throws last in the final end.`);
 }
 
+/** A goal of several parts: each with what was really measured, and plainly which one is missing. */
+const conditionList = (match, challenge) => `<ul class="conditions">${challenge.conditions(match)
+  .map(({ met, text, need }) => `<li class="${met ? 'met' : 'missed'}"><b>${met ? 'Done' : 'Missed'}</b> ${text} <span>${need}</span></li>`).join('')}</ul>`;
+
 /** What the stones say about a challenge: solved, or what it still asks for. */
 export function challengeCard(match, challenge, solved, progress, total) {
   const title = solved ? 'Solved' : 'Not this time';
-  const facts = challenge.playsOn ? `<div class="table-frame">${lineScoreTable(match)}</div>` : '';
+  const facts = challenge.playsOn ? `<div class="table-frame">${lineScoreTable(match)}</div>` : challenge.conditions ? conditionList(match, challenge) : '';
   return {
     label: `${challenge.name}: ${title}`,
     body: `<p class="eyebrow">Challenge / ${challenge.name}</p>
       <h1 class="${solved ? 'cyan' : ''}">${title}</h1>
       <span class="score-label">${challenge.playsOn ? (match.isExtraEnd ? 'Extra end' : 'Final end') : iceName(match)} • ${resultName(match.result)}</span>
       <div class="score-row">${scoreLine(match.score)}<span class="hammer-line cyan">${progress.count} of ${total} complete</span></div>
-      ${facts || `<p>${solved ? lastStoneReport(match) : `The goal: ${challenge.task}`}</p>${challenge.report ? `<p>${challenge.report(match)}</p>` : ''}`}`,
+      ${facts || `<p>${solved ? lastStoneReport(match) : `The goal: ${challenge.task}`}</p>`}`,
   };
 }
 

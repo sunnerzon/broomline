@@ -8,6 +8,7 @@ import { ChallengeProgress, findChallenge, setUpChallenge } from './challenges.j
 import { Match } from './match.js';
 import { LEAST_SWEEP, beforeLastThrow, recordRun, sweepTime } from './same-throw.js';
 import { SKILL, planShot, releaseForSweepers, rivalWantsSweep } from './skip-ai.js';
+import { keepThrow } from './three-throws.js';
 import { StonePaths } from './stone-paths.js';
 import { sweepOutlook } from './sweep-outlook.js';
 
@@ -110,6 +111,12 @@ export class Session {
     return Boolean(this.challenge && !this.challenge.playsOn && !this.comparison && this.match.result && this.match.lastThrow.polishedMetres > 1);
   }
 
+  /** The challenge's throws, when all were played and there is a story to tell. */
+  get story() {
+    const { challenge, match, kept } = this;
+    return !this.comparison && match.result && challenge?.retold?.(match) && kept.length === challenge.toCome ? kept : null;
+  }
+
   /** The other time to sweep a challenge's last stone, once it has really been swept; else null. */
   get otherTime() {
     if (!this.challenge?.timing || this.call || this.comparison || !this.match.result) return null;
@@ -143,6 +150,7 @@ export class Session {
 
   begin(match) {
     this.match = match;
+    this.kept = []; // the throws of a challenge that can be told again
     this.call = null;
     this.comparison = null;
     this.paths.clear();
@@ -267,6 +275,7 @@ export class Session {
 
   finish({ violated, result }) {
     this.events.stonesRested();
+    if (this.challenge?.retold && !this.comparison) this.kept.push(keepThrow(this.match, this.slidingTeam));
     this.projected = null;
     this.outlook = null;
     if (violated) this.events.guardRestored(this.slidingTeam);

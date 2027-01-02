@@ -13,6 +13,8 @@ import { centreCard, layoutStage, placeInterface } from './ui/stage-layout.js';
 import { CALL_CUES, callChoiceCard, callResultCard } from './ui/call-card.js';
 import { CALLED_SWEEP, ROUTES, placeAtGate } from './play/call-your-contact.js';
 import { bindPicker, pickerCard } from './ui/challenge-picker.js';
+import { ThreeThrows } from './play/three-throws.js';
+import { goldOnTheLane } from './play/lane-trap.js';
 import { CHALLENGES } from './play/challenges.js';
 import { callForWeight } from './play/delivery.js';
 import { CUES, challengeCard, choicesFor, comparisonCard, endCard, finalCard, openingCard, phaseName, playOnCard } from './ui/messages.js';
@@ -31,6 +33,8 @@ const resultBanner = new ResultBanner();
 const sameThrow = new SameThrowBoard();
 const scoreboard = new Scoreboard();
 
+const storyBar = document.getElementById('story');
+
 const MAP_UNTIL = -8; // metres: by then the stone is in the wide view of the house
 
 let stage;
@@ -39,6 +43,7 @@ let reportDelay = null;
 let cueHold = 0;
 let mapPinned = false;
 let slowPractice = false;
+let replay = null; // the three stones of a finished trap, played again
 
 const session = new Session({
   matchBegan() { cueHold = 0; },
@@ -192,6 +197,7 @@ function showChallengeResult() {
   const otherIce = comparison?.way === 'fresh' ? 'polished' : 'fresh';
   if (otherTime) actions.push({ name: `Same throw, swept ${otherTime}`, wide: true, run: () => again(() => session.sweepAgain(otherTime)) });
   else if (comparison || session.canCompare) actions.push({ name: `Same throw, ${otherIce} ice`, wide: true, run: () => again(() => session.throwAgain(otherIce)) });
+  if (session.story) actions.push({ name: 'See your three stones again', wide: true, run: tellStory });
   if (session.bothRuns) actions.unshift({ name: 'See both side by side', run: showSideBySide });
   openCard(comparison ? comparisonCard(session.bothRuns) : challengeCard(match, challenge, challengeSolved, progress, CHALLENGES.length), actions);
 }
@@ -204,6 +210,46 @@ function showSideBySide() {
     renderer.sideBySide.show(null);
     showChallengeResult();
   });
+}
+
+/** Plays the finished trap again from its record, with its three steps named on the ice. */
+function tellStory() {
+  renderer.trail.clear();
+  replay = new ThreeThrows(session.story);
+  storyBar.showModal();
+}
+storyBar.querySelector('button').addEventListener('click', () => storyBar.close());
+storyBar.addEventListener('close', () => {
+  replay = null;
+  renderer.trail.clear();
+  showChallengeResult();
+});
+
+/** The picture of the replay: its own stones and ice, and the facts of the end as it was really counted. */
+function storyView() {
+  const { match } = session;
+  const { world, stone, paths, finishedRuns, index } = replay;
+  const [contact] = paths.contacts;
+  const { result } = match;
+  const before = { ...match.score };
+  if (result.team) before[result.team] -= result.points;
+  const resting = world.stones.find(({ id }) => id === stone.id) ?? stone;
+  return {
+    mainView: stage.mainView, overview: null,
+    ice: world.ice, earlierIce: replay.earlierIce, trackIce: null,
+    stones: world.stones, deliveredId: stone.id, sweeping: replay.sweeping, sweepTeam: replay.team,
+    showSweepers: world.isMoving && stone.inPlay && (!stone.touched || replay.sweeping || replay.isLingering),
+    aim: null, projected: null, outlook: null, gate: null,
+    earlierRuns: finishedRuns.filter(({ team }) => team === 'yellow'),
+    struck: paths.struck, thrown: { points: paths.of(stone.id), team: replay.team }, contacts: paths.contacts,
+    counting: replay.isOver ? result.counting : [],
+    story: {
+      ice: index === 0 && world.isMoving ? world.ice : replay.earlierIce,
+      gold: index === 2 ? finishedRuns[1] : index === 1 && paths.contacts.length + !world.isMoving ? { points: paths.of(stone.id) } : null,
+      answer: replay.isAnswered ? contact ?? resting : null,
+      facts: { metres: goldOnTheLane(match), result, before, after: match.score },
+    },
+  };
 }
 
 function again(throwIt) {
@@ -220,7 +266,7 @@ function returnToMatch() {
   openCard(endCard(session.match), endOptions(session.match));
 }
 
-const isCovered = () => card.isOpen || sameThrow.isOpen;
+const isCovered = () => card.isOpen || sameThrow.isOpen || storyBar.open;
 
 const openingOptions = () => [
   { name: 'Take the last stone', run: () => audio.unlock() },
@@ -291,16 +337,16 @@ function resize() {
 
 /** Leaves the running stone's path on the ice, and brush strokes where it was swept. */
 function recordTrail(dt) {
-  const { stones, delivered } = session.match.world;
+  const { stones, delivered } = replay?.world ?? session.match.world;
   for (const stone of stones) if (stone.moving) renderer.trail.addGlide(stone.id, stone.x, stone.y);
-  if (!session.match.crew.working || !delivered) return;
+  if (!(replay ? replay.sweeping : session.match.crew.working) || !delivered) return;
   const heading = Math.atan2(delivered.vy, delivered.vx);
   renderer.trail.addPass(delivered.x + Math.cos(heading) * 0.42, delivered.y + Math.sin(heading) * 0.42, heading, dt);
 }
 
 function moveCamera(dt) {
   const { stones, delivered } = session.match.world;
-  director.direct(renderer.camera, { stones, delivered, sliding: session.isSliding, counted: counting.length > 0 || Boolean(session.match.result), cardOpen: card.isOpen, preview: card.preview }, dt);
+  director.direct(renderer.camera, { stones, delivered, sliding: session.isSliding, counted: counting.length > 0 || Boolean(session.match.result), cardOpen: card.isOpen, preview: card.preview, story: Boolean(replay) }, dt);
 }
 
 /** The map helps to aim and to follow a stone that is still far from the house. */
@@ -401,12 +447,18 @@ function frame(now) {
       showReport();
     }
   }
-  if (session.isSliding) recordTrail(dt);
+  if (replay) {
+    for (const contact of replay.update(dt)) {
+      audio.hit(contact.force);
+      renderer.addImpact(contact, replay.world.stones);
+    }
+  }
+  if (session.isSliding || replay?.world.isMoving) recordTrail(dt);
   moveCamera(dt);
   const { match } = session;
-  renderer.draw(viewState(), dt);
-  const fastest = match.world.stones.reduce((top, s) => Math.max(top, s.moving ? Math.hypot(s.vx, s.vy) : 0), 0);
-  audio.update({ stoneSpeed: fastest, sweeping: match.crew.working });
+  renderer.draw(replay ? storyView() : viewState(), dt);
+  const fastest = (replay?.world ?? match.world).stones.reduce((top, s) => Math.max(top, s.moving ? Math.hypot(s.vx, s.vy) : 0), 0);
+  audio.update({ stoneSpeed: fastest, sweeping: replay ? replay.sweeping : match.crew.working });
   updateInterface(dt);
   requestAnimationFrame(frame);
 }
@@ -414,6 +466,6 @@ function frame(now) {
 addEventListener('resize', resize);
 resize();
 // Read-only window on the running game for the play-tests in tests/.
-globalThis.broomline = { session, renderer };
+globalThis.broomline = { session, renderer, get replay() { return replay; } };
 openCard(openingCard, openingOptions());
 requestAnimationFrame(frame);

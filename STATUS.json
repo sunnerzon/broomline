@@ -1,16 +1,15 @@
 {
-  "phase": "Prototype Lane Trap on branch r3-lane-trap, from the locked 37ccdba",
+  "phase": "Northern Lantern: Lane Trap look and clarity, branch r3-northern-lantern, from d15fcbf",
   "done": [
-    "Same board, first throw and dice: unswept, swept, and swept with only the polish wiped off",
-    "On the lane Gold draws CW 13.6 m over it and lies 2; wiped, it goes CCW and Red keeps 1",
-    "8 dice: another plan on wiped ice in 8; Gold lies shot in 8 on the lane, in 2 without it",
-    "Sixth challenge, played by mouse and Space from the list to the count; two real answers for Red",
-    "Rival compared with the locked version over 192 stones: identical; physics and drawing untouched",
-    "Found as well: Red can score without sweeping, so this is a set problem, not the best play"
+    "Start, first stone and result name one goal: Gold 5 m or more on your lane + Red 1 or more",
+    "Result marks each half Done or Missed with its measure; the solving rule is unchanged",
+    "Seed 11 asserted: first throw repeated gives Gold 1, hit weight on the same line gives Red 2",
+    "Replay runs the three real throws again by the same physics; ends on the very same stones",
+    "New hall and kits drawn by code; ice stays neutral; stones, brushes and poses unchanged",
+    "All four pictures taken again from the running game and read at 768, 384 and 256 wide",
+    "Lane Trap test pressed Space at the edge of a 10 cm pocket; now starts at a fixed place"
   ],
-  "current": "Waiting for review; 37ccdba, 499cf23, 3271ffa and master untouched",
-  "blockers": [
-    "If this is merged, picture 4 must be taken again: it shows 3 of 5, the board now has 6"
-  ],
-  "tests": "Headless 56/56; 22 browser runs pass; no person has tried it yet"
+  "current": "Waiting for review; d15fcbf, 37ccdba, 499cf23 and master untouched",
+  "blockers": [],
+  "tests": "Headless 56/56; 22 browser runs pass; no person, other browser or official check yet"
 }

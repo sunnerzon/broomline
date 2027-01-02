@@ -30,6 +30,12 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 await page.addInitScript(() => {
   globalThis.moments = {
     stonePast: (x) => globalThis.broomline.session.match.world.delivered?.x > x,
+    answeredFor: (sheetSeconds) => {
+      const { replay } = globalThis.broomline;
+      if (!replay?.isLast || !replay.paths.contacts.length) return false;
+      globalThis.hitAt ??= replay.steps;
+      return (replay.steps - globalThis.hitAt) / 100 >= sheetSeconds;
+    },
     counted: () => {
       const { session, renderer: { camera } } = globalThis.broomline;
       const { x, zoom } = camera.target();
@@ -215,6 +221,9 @@ async function playChallenges() {
   await page.getByRole('button', { name: 'All challenges' }).click();
   assert.deepEqual(await list(), ['Complete', 'Complete', 'Complete', 'Selected', 'Not completed', 'Not completed']);
   assert.equal(await page.locator('.picker-head strong').textContent(), '3 of 6 complete');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.deepEqual(await list(), ['Complete', 'Complete', 'Complete', 'Not completed', 'Not completed', 'Selected']);
   await checkPreview();
   await page.mouse.move(640, 30); // off every button
   await shoot('4-tactical-challenges');
@@ -292,10 +301,16 @@ async function playLaneTrap() {
   for (const swept of [true, false]) {
     await page.waitForTimeout(600);
     assert.match(await page.locator('#phase-label').textContent(), /^Stone 1 of 2/);
+    await cueFits();
     await throwStone({ weight: 0.3, broomY: -1.05, turn: 1 }, `trap-${swept}-first`);
     if (swept) {
-      await until('broomline.session.match.world.delivered?.x > -16');
+      // The page waits for the key: begun 10 cm further on, between 15.92 and 15.82 m, the same answer leaves gold 2.
+      await page.evaluate(() => { globalThis.holdWhen = () => globalThis.broomline.session.match.world.delivered?.x > -16.2; });
+      await until('globalThis.held');
+      const from = await read('broomline.session.match.world.delivered.x');
+      assert.ok(from < -16, `swept from ${from}`);
       await page.keyboard.down('Space');
+      await page.evaluate(() => { globalThis.holdWhen = null; globalThis.held = false; });
     }
     await until('!broomline.session.isSliding');
     await page.keyboard.up('Space');
@@ -307,7 +322,8 @@ async function playLaneTrap() {
     await page.waitForTimeout(1200);
     const gold = await read("broomline.session.match.throws.at(-1)");
     const told = await page.locator('#cue-text').textContent();
-    assert.match(told, swept ? new RegExp(`^Gold ran ${gold.polishedMetres.toFixed(1)} m on your lane`) : /^Gold stayed off your lane/);
+    assert.match(told, swept ? new RegExp(`^Gold used ${gold.polishedMetres.toFixed(1)} m of your lane\\. Now score ≥1`) : /^Gold used only 0.0 m of your lane: no trap/);
+    await cueFits();
     await throwStone(swept ? { weight: 0.6, broomY: -1.05, turn: 1 } : { weight: 0.45, broomY: -1.5, turn: 1 }, `trap-${swept}-last`);
     await until("document.getElementById('card').open");
     await shoot(`trap-${swept}-result`);
@@ -315,8 +331,38 @@ async function playLaneTrap() {
     const title = await page.locator('#card h1').textContent();
     console.log(`lane trap, ${swept ? 'swept' : 'not swept'}: gold ${JSON.stringify(call)}, ${gold.polishedMetres.toFixed(1)} m on the lane, end ${result.team} ${result.points}: ${title}`);
     assert.equal(title, swept ? 'Solved' : 'Not this time');
-    if (swept) await page.getByRole('button', { name: 'Try again' }).click();
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.conditions li')].map((li) => li.className)), swept ? ['met', 'met'] : ['missed', 'met']);
+    if (!swept) {
+      assert.equal(await page.getByRole('button', { name: 'See your three stones again' }).count(), 0, 'no lane was used: nothing to tell');
+      continue;
+    }
+    await tellTrapAgain(gold.polishedMetres);
+    await page.getByRole('button', { name: 'Try again' }).click();
   }
+}
+
+/** The goal line under the ice must be readable to its end, not cut off. */
+async function cueFits() {
+  assert.ok(await page.locator('#cue-text').evaluate((line) => line.scrollWidth <= line.clientWidth), 'the line under the ice is cut off');
+}
+
+/** The replay of the trap just played: it must end on the very stones of the match. Photographed just after red's stone has hit. */
+async function tellTrapAgain(metres) {
+  const real = await read('JSON.stringify(broomline.session.match.world.stones.map(({ id, x, y }) => [id, x, y]))');
+  await page.getByRole('button', { name: 'See your three stones again' }).click();
+  await page.mouse.move(640, 30);
+  await page.evaluate((after) => { globalThis.holdWhen = () => globalThis.moments.answeredFor(after); }, Number(process.env.AFTER ?? 0.2));
+  await page.waitForFunction(() => globalThis.held, null, { timeout: 40000, polling: 30 });
+  await shoot('1-lane-trap');
+  await page.evaluate(() => { globalThis.holdWhen = null; globalThis.held = false; });
+  await until('broomline.replay.isOver');
+  assert.equal(await read('JSON.stringify(broomline.replay.world.stones.filter((s) => s.inPlay).map(({ id, x, y }) => [id, x, y]))'), real, 'the replay ends where the match ended');
+  await page.waitForTimeout(700);
+  await shoot('trap-told');
+  const { score, result } = await matchFacts();
+  console.log(`replay ends on the same stones; gold ${metres.toFixed(1)} m on the lane, ${result.team} ${result.points}, ${score.red}:${score.yellow}`);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#card h1').textContent(), 'Solved');
 }
 
 const HAMMER_CHOICES = {

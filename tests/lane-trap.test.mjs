@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRandom } from '../game/src/core/random.js';
 import { Session } from '../game/src/play/session.js';
+import { ThreeThrows } from '../game/src/play/three-throws.js';
 import { SKILL, planShot } from '../game/src/play/skip-ai.js';
 
 export const FIRST = { weight: 0.3, broomY: -1.05, turn: 1 };
@@ -12,6 +13,7 @@ const SWEEP_FROM = -16;
 export const COUNTERS = {
   'back down the lane': { weight: 0.6, broomY: -1.05, turn: 1 },
   'the other side': { weight: 0.5, broomY: 1.2, turn: -1 },
+  'the first throw again, swept the same': { ...FIRST, sweepFrom: SWEEP_FROM },
 };
 const RECORD = process.argv[1].endsWith('lane-trap.test.mjs') && !process.env.NODE_TEST_CONTEXT;
 const round = (value, digits = 3) => (Number.isFinite(value) ? +value.toFixed(digits) : value);
@@ -121,7 +123,7 @@ function pair(seed) {
 
 function answer(seed, shot) {
   const { session } = playArm({ swept: true }, seed);
-  const red = throwRed(session, shot);
+  const red = throwRed(session, shot, shot.sweepFrom);
   return { session, red, result: session.match.result, solved: session.challengeSolved };
 }
 
@@ -139,7 +141,7 @@ function roughly(seed, shot) {
     probe.match.world.stones = world.stones;
     probe.match.world.ice = from.world.ice.copy();
     probe.match.throws = [...from.throws];
-    throwRed(probe, { weight: shot.weight + (random.next() - 0.5) * 0.06, broomY: shot.broomY + (random.next() - 0.5) * 0.2, turn: shot.turn });
+    throwRed(probe, { weight: shot.weight + (random.next() - 0.5) * 0.06, broomY: shot.broomY + (random.next() - 0.5) * 0.2, turn: shot.turn }, shot.sweepFrom);
     if (probe.challengeSolved) made++;
   }
   return made;
@@ -182,10 +184,16 @@ if (RECORD) {
       while (!session.canAim) session.update(0.05, true); // gold thinks, throws and sweeps by itself
       const own = session.match.world.stones.map(place);
       assert.deepEqual(own, playArm({ swept: true }, 11).session.match.world.stones.map(place));
-      throwRed(session, shot);
+      throwRed(session, shot, shot.sweepFrom);
       console.log(`trap answer, ${name}: red ${signed(session.match.result)}`);
       assert.equal(session.challengeSolved, session.match.result.team === 'red');
-      if (name === 'back down the lane') assert.ok(session.challengeSolved);
+      // The draw that made the lane is no answer when it is simply repeated; hit weight down the same line is.
+      if (name === 'back down the lane') assert.deepEqual([signed(session.match.result), session.challengeSolved], [2, true]);
+      if (name.startsWith('the first throw again')) assert.deepEqual([signed(session.match.result), session.challengeSolved], [-1, false]);
+      // The replay is the same three throws by the same physics, and ends on the very same stones.
+      const replay = new ThreeThrows(session.story);
+      while (!replay.isOver) replay.update(1 / 30);
+      assert.deepEqual(replay.world.stones.filter((s) => s.inPlay).map(place), session.match.world.stones.map(place));
     }
     const made = roughly(11, COUNTERS['back down the lane']);
     console.log(`trap answer under a rough hand: ${made} of 40`);

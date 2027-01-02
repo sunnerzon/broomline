@@ -1244,6 +1244,149 @@
    "result": 1,
    "solved": true,
    "roughThrowsSolving": "28 of 40"
+  },
+  {
+   "name": "the first throw again, swept the same",
+   "thrown": {
+    "weight": 0.3,
+    "broomY": -1.05,
+    "turn": 1,
+    "sweepFrom": -16
+   },
+   "shot": {
+    "speed": 2.0119,
+    "aimAngle": -0.02733,
+    "turn": 1
+   },
+   "sweptSeconds": 13.01,
+   "metresOnOlderPolish": 13.61,
+   "pathXYPolish": [
+    [
+     -27.97,
+     -0.29,
+     0
+    ],
+    [
+     -25.93,
+     -0.34,
+     0
+    ],
+    [
+     -23.91,
+     -0.38,
+     0
+    ],
+    [
+     -21.9,
+     -0.42,
+     0
+    ],
+    [
+     -19.86,
+     -0.45,
+     0
+    ],
+    [
+     -17.8,
+     -0.47,
+     0
+    ],
+    [
+     -15.75,
+     -0.47,
+     0.54
+    ],
+    [
+     -13.72,
+     -0.47,
+     0.88
+    ],
+    [
+     -11.72,
+     -0.46,
+     0.88
+    ],
+    [
+     -9.71,
+     -0.45,
+     0.66
+    ],
+    [
+     -7.7,
+     -0.43,
+     0.77
+    ],
+    [
+     -5.67,
+     -0.39,
+     0.77
+    ],
+    [
+     -3.64,
+     -0.34,
+     0.77
+    ],
+    [
+     -1.63,
+     -0.25,
+     0
+    ]
+   ],
+   "contacts": [
+    "yellow-e4-7 + red-e4-8",
+    "yellow-shot + yellow-e4-7"
+   ],
+   "rest": {
+    "id": "red-e4-8",
+    "x": -0.34,
+    "y": -0.096
+   },
+   "stones": [
+    {
+     "id": "red-guard",
+     "x": -4.46,
+     "y": 0.01
+    },
+    {
+     "id": "red-front",
+     "x": -2.09,
+     "y": -0.73
+    },
+    {
+     "id": "yellow-front",
+     "x": -0.51,
+     "y": -0.56
+    },
+    {
+     "id": "yellow-wide",
+     "x": -0.23,
+     "y": -1.68
+    },
+    {
+     "id": "yellow-shot",
+     "x": 0.341,
+     "y": -0.564
+    },
+    {
+     "id": "red-e4-6",
+     "x": 0.363,
+     "y": 0.332
+    },
+    {
+     "id": "yellow-e4-7",
+     "x": 0.248,
+     "y": -0.098
+    },
+    {
+     "id": "red-e4-8",
+     "x": -0.34,
+     "y": -0.096
+    }
+   ],
+   "count": "yellow 1",
+   "result": -1,
+   "solved": false,
+   "roughThrowsSolving": "15 of 40"
   }
  ],
  "bySeed": [

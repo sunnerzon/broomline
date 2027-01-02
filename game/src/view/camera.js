@@ -2,6 +2,7 @@ import { SHEET_END, SHEET_START } from '../core/sheet.js';
 
 const VIEW_WIDTH_METRES = 4.95;    // the sheet and a sliver of board on each side
 const HOUSE_RIGHT_EDGE = 3.32;      // past the wall behind the house, as far as the first rows
+const STORY = { zoom: 0.935, rightEdge: 3.76 };
 const FRAMED = { from: -4.62, to: 1.98 }; // from before the farthest guard of any challenge to the back of the house
 const STONE_SCREEN_FRACTION = { far: 0.42, near: 0.2 }; // how far across the picture a running stone is kept
 const HOUSE_COMES_IN = { from: -13, to: -6 };           // metres: over this stretch the view moves on ahead to the house
@@ -62,7 +63,8 @@ export class Camera {
   shake(amount) { this.shakeAmount = Math.min(1, Math.max(this.shakeAmount, amount)); }
 
   target() {
-    const { name, stone, x, y, frame } = this.shot;
+    const { name, stone, x, y, frame, story } = this.shot;
+    if (story) return { x: STORY.rightEdge - this.viewport.width / (this.baseScale * STORY.zoom) / 2, y: 0, zoom: STORY.zoom };
     if (frame) return this.targetInto(frame);
     const zoom = ZOOMS[name];
     const half = this.viewport.width / (this.baseScale * zoom) / 2;
@@ -76,6 +78,9 @@ export class Camera {
     const wanted = stone.x + lead + half * (1 - (far + (close - far) * near) * 2);
     return { x: Math.min(house, Math.max(SHEET_START + half, wanted)), y: 0, zoom };
   }
+
+  /** Stands back a little from the house, with the way to it, the wall and the stands beyond. */
+  lookAtStory() { this.shot = { name: 'wide', story: true }; }
 
   targetInto(frame) {
     const scale = Math.min(frame.height / VIEW_WIDTH_METRES, frame.width / (FRAMED.to - FRAMED.from));

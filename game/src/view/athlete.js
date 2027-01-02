@@ -1,6 +1,14 @@
 import { TEAM_COLOURS } from './palette.js';
 
 const LIGHT = { x: -0.62, y: -0.78 }; // where the hall's light comes from, as everywhere on the rink
+const NAVY = { main: '#1d2b44', light: '#4a6188', dark: '#0b1322' };
+const WHITE = { main: '#f4f7fa', light: '#ffffff', dark: '#b4c0cc' };
+const CHARCOAL = { main: '#2a313a', light: '#67727e', dark: '#0e1216' };
+/** What each side wears over the same body: two broad blocks that still tell apart when the picture is small. */
+const KIT = {
+  red: { sleeve: TEAM_COLOURS.red, shoulder: WHITE, shaft: TEAM_COLOURS.red, frame: '#f4f7fa', numberAt: 50 },
+  yellow: { sleeve: TEAM_COLOURS.yellow, shoulder: NAVY, shaft: NAVY, frame: '#1d2b44', numberAt: 64 },
+};
 const TROUSERS = { main: '#1e2630', light: '#46535f', dark: '#0b1016' };
 const FAR = 20000; // px; the body that casts the shadow is drawn this far off the picture
 
@@ -19,11 +27,12 @@ export function drawAthlete(ctx, figure) {
     limb(ctx, knee, foot, 0.075, 0.052, TROUSERS);
     limb(ctx, hip, knee, 0.1, 0.078, TROUSERS);
   }
-  drawBroom(ctx, pose.topHand, broom, broomAngle, lift, colours);
-  drawJersey(ctx, pose, facing, colours, figure.number);
+  drawBroom(ctx, pose.topHand, broom, broomAngle, lift, colours, KIT[team]);
+  drawJersey(ctx, pose, facing, colours, figure);
   for (const { shoulder, elbow, hand } of pose.arms) {
     limb(ctx, elbow, hand, 0.052, 0.04, { main: figure.skin, light: '#ffe0c8', dark: '#6d4028' });
-    limb(ctx, shoulder, elbow, 0.082, 0.062, colours);
+    limb(ctx, shoulder, elbow, 0.082, 0.062, KIT[team].sleeve);
+    limb(ctx, shoulder, { x: shoulder.x + (elbow.x - shoulder.x) * 0.4, y: shoulder.y + (elbow.y - shoulder.y) * 0.4 }, 0.083, 0.076, KIT[team].shoulder);
     ball(ctx, hand, 0.052, { main: '#1a2029', light: '#5a6672', dark: '#05080c' });
   }
   drawHead(ctx, pose.head, facing, crouch, figure);
@@ -95,38 +104,67 @@ function castShadow(ctx, { legs, arms, seat, chest, left, right, head }) {
   ctx.restore();
 }
 
-/** Hips to shoulders in one tapered piece, with the number and a pale yoke across the back. */
-function drawJersey(ctx, { seat, waist, chest, left, right }, facing, colours, number) {
+/** Hips to shoulders in one tapered piece, with the side's two blocks of colour and the number on the back. */
+function drawJersey(ctx, { seat, waist, chest, left, right }, facing, colours, { number, team }) {
   limb(ctx, seat, waist, 0.135, 0.15, TROUSERS);
   limb(ctx, waist, chest, 0.15, 0.175, colours);
   limb(ctx, left, right, 0.105, 0.105, colours);
   limb(ctx, waist, chest, 0.125, 0.14, { main: colours.main, light: colours.main, dark: colours.main });
+  const cloth = new Path2D();
+  capsule(cloth, waist, chest, 0.15, 0.175);
+  capsule(cloth, left, right, 0.105, 0.105);
   ctx.save();
+  ctx.save();
+  ctx.clip(cloth);
+  ctx.translate((waist.x + chest.x) / 2, (waist.y + chest.y) / 2);
+  ctx.rotate(facing + Math.PI / 2); // from here -y points to the head
+  if (team === 'red') paintYoke(ctx);
+  else paintChevron(ctx);
+  ctx.restore();
   ctx.translate((waist.x + chest.x) / 2, (waist.y + chest.y) / 2);
   ctx.rotate(facing + Math.PI / 2);
-  ctx.strokeStyle = colours.mark;
-  ctx.lineWidth = 0.026;
-  ctx.beginPath();
-  ctx.moveTo(-0.2, -0.105);
-  ctx.quadraticCurveTo(0, -0.045, 0.2, -0.105);
-  ctx.stroke();
   ctx.scale(0.002, 0.002);
   ctx.font = '800 88px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = colours.mark;
-  ctx.fillText(number, 0, 30);
+  ctx.fillText(number, 0, KIT[team].numberAt);
   ctx.restore();
+}
+
+/** Red: two white blocks that slant from the neck down over the shoulders. */
+function paintYoke(ctx) {
+  ctx.fillStyle = WHITE.main;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    for (const [x, y] of [[0.03, -0.3], [0.32, -0.3], [0.32, 0.05], [0.2, 0.03], [0.065, -0.1]]) ctx.lineTo(x * side, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/** Gold: dark raglan shoulders that meet in one broad V. */
+function paintChevron(ctx) {
+  ctx.fillStyle = NAVY.main;
+  ctx.beginPath();
+  for (const [x, y] of [[-0.32, -0.3], [-0.19, -0.3], [-0.16, -0.12], [0, -0.03], [0.16, -0.12], [0.19, -0.3], [0.32, -0.3], [0.32, -0.09], [0.19, -0.065], [0, 0.04], [-0.19, -0.065], [-0.32, -0.09]]) ctx.lineTo(x, y);
+  ctx.closePath();
+  ctx.fill();
 }
 
 function drawHead(ctx, head, facing, crouch, { skin, hair, cap, team }) {
   const ahead = { x: Math.cos(facing), y: Math.sin(facing) };
   const along = (distance, right = 0) => ({ x: head.x + ahead.x * distance - ahead.y * right, y: head.y + ahead.y * distance + ahead.x * right });
   ball(ctx, along(0.035), 0.098, { main: skin, light: '#ffe6d2', dark: '#7a4a30' });
-  if (cap) {
-    limb(ctx, along(0.05, -0.05), along(0.05, 0.05), 0.075, 0.075, TEAM_COLOURS[team]);
-    ball(ctx, along(-0.01), 0.108, TEAM_COLOURS[team]);
-    ball(ctx, along(-0.01), 0.022, { main: '#ffffff', light: '#ffffff', dark: '#c9d3dc' });
+  if (cap && team === 'red') { // a flat cap with its brim ahead
+    limb(ctx, along(0.075, -0.05), along(0.075, 0.05), 0.07, 0.07, CHARCOAL);
+    ball(ctx, along(-0.01), 0.108, CHARCOAL);
+    ball(ctx, along(-0.01), 0.02, TEAM_COLOURS.red);
+    return;
+  }
+  if (cap) { // a knitted one: a dark cuff all round and a round gold crown
+    ball(ctx, along(0), 0.12, NAVY);
+    ball(ctx, along(-0.012), 0.09, TEAM_COLOURS.yellow);
     return;
   }
   ball(ctx, along(-0.012), 0.108, hair);
@@ -141,12 +179,12 @@ function drawShoe(ctx, foot, angle) {
   oval(ctx, foot.x + Math.cos(angle) * 0.04, foot.y, 0.108, 0.048);
 }
 
-function drawBroom(ctx, from, head, angle, lift, colours) {
+function drawBroom(ctx, from, head, angle, lift, colours, { shaft, frame }) {
   const height = lift * 0.09;
   ctx.fillStyle = `rgba(12,26,44,${0.4 - lift * 0.16})`;
   oval(ctx, head.x + 0.03 + height, head.y + 0.045 + height, 0.16, 0.085, angle);
   limb(ctx, from, head, 0.024, 0.024, { main: '#14191f', light: '#14191f', dark: '#14191f' });
-  limb(ctx, from, head, 0.015, 0.015, { main: colours.main, light: '#ffffff', dark: colours.dark });
+  limb(ctx, from, head, 0.015, 0.015, { main: shaft.main, light: shaft.light, dark: shaft.dark });
   ctx.save();
   ctx.translate(head.x, head.y);
   ctx.rotate(angle);
@@ -158,7 +196,7 @@ function drawBroom(ctx, from, head, angle, lift, colours) {
     ctx.fill();
   };
   slab(0.152, 0.068, '#0f151b', 0.03);
-  slab(0.138, 0.054, '#f1f5f8', 0.024);
+  slab(0.138, 0.054, frame, 0.024);
   slab(0.112, 0.03, colours.main, 0.014);
   ctx.restore();
 }
