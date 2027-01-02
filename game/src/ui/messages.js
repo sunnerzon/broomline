@@ -40,6 +40,7 @@ function challengeAim(match, challenge) {
       ? [`Read the ice • ${challenge.goal}`, 'The shining lane is polished: stones run on, and straighter.']
       : [`${challenge.name} • ${challenge.goal}`, challenge.advice ?? `${challenge.hint} One stone, no reply.`];
   }
+  if (challenge.aims) return challenge.aims[stoneNumber(match, challenge) - 1](match);
   return stoneNumber(match, challenge) === 1
     ? ['Stone 1 of 2 • Make a lane', 'Swept ice stays polished for your last stone.']
     : ['Stone 2 of 2 • Score +1', 'Your own lane still shines. Lie closer than gold.'];
@@ -154,7 +155,7 @@ export function challengeCard(match, challenge, solved, progress, total) {
       <h1 class="${solved ? 'cyan' : ''}">${title}</h1>
       <span class="score-label">${challenge.playsOn ? (match.isExtraEnd ? 'Extra end' : 'Final end') : iceName(match)} • ${resultName(match.result)}</span>
       <div class="score-row">${scoreLine(match.score)}<span class="hammer-line cyan">${progress.count} of ${total} complete</span></div>
-      ${facts || `<p>${solved ? lastStoneReport(match) : `The goal: ${challenge.task}`}</p>`}`,
+      ${facts || `<p>${solved ? lastStoneReport(match) : `The goal: ${challenge.task}`}</p>${challenge.report ? `<p>${challenge.report(match)}</p>` : ''}`}`,
   };
 }
 

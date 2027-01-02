@@ -121,5 +121,5 @@ test('a retry puts back the same stones on clean ice, and the same first stone m
   assert.deepEqual(match.world.stones.map(({ id, x, y }) => ({ id, x, y })), one.opening);
   assert.ok(match.world.ice.polish.every((p) => p === 0));
   assert.deepEqual([match.throwing, match.stonesLeft('red'), match.stonesLeft('yellow'), match.isFinalStone], ['red', 2, 1, false]);
-  assert.equal(CHALLENGES.length, 5);
+  assert.equal(CHALLENGES.length, 6);
 });

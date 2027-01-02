@@ -1,14 +1,16 @@
 {
-  "phase": "Support pictures 2 and 4 on branch r3-support-pictures, from the locked 499cf23",
+  "phase": "Prototype Lane Trap on branch r3-lane-trap, from the locked 37ccdba",
   "done": [
-    "Picture 2: a real club match, end 5 of 8, ten stones, Gold's take-out driving one red into another",
-    "N panel names the format, marks the end being played and tells Gold's real call; larger line score",
-    "Picture 4: challenge board with five goals at the left and the chosen challenge on the real ice at the right",
-    "Picture 4 shows 3 of 5 because three challenges were solved by mouse just before",
-    "New test plays a whole club match by mouse, Space and the N key and checks every end and call",
-    "Pictures 1 and 3 untouched; former 2 and 4 kept in captures/; physics, rules and rival unchanged"
+    "Same board, first throw and dice: unswept, swept, and swept with only the polish wiped off",
+    "On the lane Gold draws CW 13.6 m over it and lies 2; wiped, it goes CCW and Red keeps 1",
+    "8 dice: another plan on wiped ice in 8; Gold lies shot in 8 on the lane, in 2 without it",
+    "Sixth challenge, played by mouse and Space from the list to the count; two real answers for Red",
+    "Rival compared with the locked version over 192 stones: identical; physics and drawing untouched",
+    "Found as well: Red can score without sweeping, so this is a set problem, not the best play"
   ],
-  "current": "Waiting for review; 499cf23, 3271ffa and master untouched",
-  "blockers": [],
-  "tests": "Headless 53/53; 21 browser runs pass, among them a whole club match; no person has tried the timing yet"
+  "current": "Waiting for review; 37ccdba, 499cf23, 3271ffa and master untouched",
+  "blockers": [
+    "If this is merged, picture 4 must be taken again: it shows 3 of 5, the board now has 6"
+  ],
+  "tests": "Headless 56/56; 22 browser runs pass; no person has tried it yet"
 }

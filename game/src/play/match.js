@@ -49,6 +49,7 @@ export class Match {
     this.hammer = hammer;
     this.delivered = 0;
     this.result = null;
+    this.throws = []; // whose stone each was and how far it ran on older polish, for the record only
     this.phase = 'ready';
     this.world.stones = [];
     this.world.delivered = null;
@@ -130,6 +131,7 @@ export class Match {
     this.world.stones = this.world.stones.filter((s) => s.inPlay);
     for (const stone of this.world.stones) stone.touched = false;
     this.world.delivered = null;
+    this.throws.push({ id: this.lastThrownId, team: this.throwing, polishedMetres: this.lastThrow.polishedMetres });
     this.world.ice.settle();
     this.delivered++;
     this.phase = 'ready';

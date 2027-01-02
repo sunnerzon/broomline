@@ -1,5 +1,5 @@
 // Plays the real page with real mouse and keyboard input and reports what happened.
-// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|hammer-one|hammer-blank|old-track|picture-compare|picture-double|timing|timing-late|calls|call-direct|call-wick|match> [screenshot directory]
+// Usage: node tests/play-in-browser.mjs <draw|takeout|miss|sweep-late|states|challenges|own-line|lane-trap|hammer-one|hammer-blank|old-track|picture-compare|picture-double|timing|timing-late|calls|call-direct|call-wick|match> [screenshot directory]
 // Playwright is a test-only dependency: ordinary Node module resolution finds the trusted, already
 // installed official package by its fixed name, and no environment value of this script picks a program
 // to load. It is never part of the running game or of what main.ts hands in.
@@ -188,8 +188,8 @@ async function playChallenges() {
     return heading();
   };
   await page.getByRole('button', { name: /^Challenges/ }).click();
-  assert.deepEqual(await list(), ['Selected', 'Not completed', 'Not completed', 'Not completed', 'Not completed']);
-  for (let i = 0; i < 5; i++) {
+  assert.deepEqual(await list(), ['Selected', 'Not completed', 'Not completed', 'Not completed', 'Not completed', 'Not completed']);
+  for (let i = 0; i < 6; i++) {
     await checkPreview();
     await page.keyboard.press('ArrowDown');
   }
@@ -198,12 +198,12 @@ async function playChallenges() {
   await page.getByRole('button', { name: 'Try again' }).click();
   assert.equal(await playOne(OPENING_SHOTS.draw, 'guard'), 'Solved');
   await page.getByRole('button', { name: 'All challenges' }).click();
-  assert.deepEqual(await list(), ['Complete', 'Selected', 'Not completed', 'Not completed', 'Not completed']);
-  assert.match(await page.locator('.picker-head strong').textContent(), /^1 of 5/);
+  assert.deepEqual(await list(), ['Complete', 'Selected', 'Not completed', 'Not completed', 'Not completed', 'Not completed']);
+  assert.match(await page.locator('.picker-head strong').textContent(), /^1 of 6/);
   await page.waitForTimeout(700);
   await shoot('picker');
   await page.keyboard.press('ArrowDown');
-  assert.deepEqual(await list(), ['Complete', 'Not completed', 'Selected', 'Not completed', 'Not completed']);
+  assert.deepEqual(await list(), ['Complete', 'Not completed', 'Selected', 'Not completed', 'Not completed', 'Not completed']);
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   assert.equal(await playOne({ weight: 0.43, broomY: -1.4, turn: 1 }, 'read'), 'Solved');
@@ -213,8 +213,8 @@ async function playChallenges() {
   assert.equal(await playOne({ weight: 0.74, broomY: 1.33, turn: -1 }, 'double'), 'Solved');
   assert.equal(await page.getByRole('button', { name: 'Same throw' }).count(), 0);
   await page.getByRole('button', { name: 'All challenges' }).click();
-  assert.deepEqual(await list(), ['Complete', 'Complete', 'Complete', 'Selected', 'Not completed']);
-  assert.equal(await page.locator('.picker-head strong').textContent(), '3 of 5 complete');
+  assert.deepEqual(await list(), ['Complete', 'Complete', 'Complete', 'Selected', 'Not completed', 'Not completed']);
+  assert.equal(await page.locator('.picker-head strong').textContent(), '3 of 6 complete');
   await checkPreview();
   await page.mouse.move(640, 30); // off every button
   await shoot('4-tactical-challenges');
@@ -280,6 +280,43 @@ async function playOwnLine() {
     if (index === 0) await page.getByRole('button', { name: 'Try again' }).click();
   }
   console.log('own line: both lanes solved by hand, both lost on fresh ice, retry starts clean');
+}
+
+/** Lane Trap from the list to the count: swept, gold comes down the lane and is answered; not swept, it has no lane to take. */
+async function playLaneTrap() {
+  await page.getByRole('button', { name: /^Challenges/ }).click();
+  await page.locator('[data-challenge="lane-trap"]').click();
+  await checkPreview();
+  await shoot('trap-picker');
+  await page.getByRole('button', { name: 'Play selected challenge' }).click();
+  for (const swept of [true, false]) {
+    await page.waitForTimeout(600);
+    assert.match(await page.locator('#phase-label').textContent(), /^Stone 1 of 2/);
+    await throwStone({ weight: 0.3, broomY: -1.05, turn: 1 }, `trap-${swept}-first`);
+    if (swept) {
+      await until('broomline.session.match.world.delivered?.x > -16');
+      await page.keyboard.down('Space');
+    }
+    await until('!broomline.session.isSliding');
+    await page.keyboard.up('Space');
+    await until("broomline.session.isSliding && broomline.session.slidingTeam === 'yellow'");
+    const call = await read('({ kind: broomline.session.plan.kind, turn: broomline.session.plan.turn, x: broomline.session.plan.x, y: broomline.session.plan.y })');
+    await until('broomline.session.match.world.delivered?.x > -5 || !broomline.session.isSliding');
+    await shoot(`trap-${swept}-gold`);
+    await until('broomline.session.canAim');
+    await page.waitForTimeout(1200);
+    const gold = await read("broomline.session.match.throws.at(-1)");
+    const told = await page.locator('#cue-text').textContent();
+    assert.match(told, swept ? new RegExp(`^Gold ran ${gold.polishedMetres.toFixed(1)} m on your lane`) : /^Gold stayed off your lane/);
+    await throwStone(swept ? { weight: 0.6, broomY: -1.05, turn: 1 } : { weight: 0.45, broomY: -1.5, turn: 1 }, `trap-${swept}-last`);
+    await until("document.getElementById('card').open");
+    await shoot(`trap-${swept}-result`);
+    const { result } = await matchFacts();
+    const title = await page.locator('#card h1').textContent();
+    console.log(`lane trap, ${swept ? 'swept' : 'not swept'}: gold ${JSON.stringify(call)}, ${gold.polishedMetres.toFixed(1)} m on the lane, end ${result.team} ${result.points}: ${title}`);
+    assert.equal(title, swept ? 'Solved' : 'Not this time');
+    if (swept) await page.getByRole('button', { name: 'Try again' }).click();
+  }
 }
 
 const HAMMER_CHOICES = {
@@ -617,11 +654,11 @@ try {
   if (scenario === 'match') await playMatch();
   else if (PICTURES[scenario]) await PICTURES[scenario]();
   else if (scenario === 'states') await playSweepStates();
-  else if (['challenges', 'own-line', ...Object.keys(HAMMER_CHOICES)].includes(scenario)) {
+  else if (['challenges', 'own-line', 'lane-trap', ...Object.keys(HAMMER_CHOICES)].includes(scenario)) {
     await page.keyboard.down('KeyF'); // past the opening, straight to the list
     await playOpening('miss');
     await page.keyboard.up('KeyF');
-    await { challenges: playChallenges, 'own-line': playOwnLine, 'hammer-one': playForTheHammer, 'hammer-blank': playForTheHammer }[scenario]();
+    await { challenges: playChallenges, 'own-line': playOwnLine, 'lane-trap': playLaneTrap, 'hammer-one': playForTheHammer, 'hammer-blank': playForTheHammer }[scenario]();
   } else {
     await playOpening(scenario);
     if (scenario === 'draw' || scenario === 'sweep-late') await checkExtraEnd();

@@ -16,12 +16,23 @@
 
 The layout is fixed and no result is scripted. Every outcome comes from the stones at rest.
 
-**Tactical challenges.** Three problems of one stone, one of two, and one that plays on into the final end. The goal is judged from the stones at rest, and each has at least two different ways, named on the ice with what they risk.
+**Tactical challenges.** Three problems of one stone, two of two, and one that plays on into the final end. The goal is judged from the stones at rest, and each has at least two different ways, named on the ice with what they risk.
 
 - *Around the Guard*: score exactly 1 with your last stone. Curl wide of the guards, which asks for exact weight, or take the other turn through the gap between them. Two points do not solve it.
 - *Read the Ice*: an earlier stone has been thrown and swept, and its path is still polished. Score exactly 1 with your last stone. Go softer along that path, or take the other turn on the fresh side with more weight and more curl.
 - *Double for the Win*: move Gold's scoring stone and score 2 or more. Hit it directly, or drive your own red stone into it.
 - *Make Your Own Line*: two stones. The first one is swept to polish a lane, Gold really answers it, and the last stone can use the lane. Score 1 or more. It is an ordinary match joined three stones from the end: the same rival, the same ice, the same count.
+- *Lane Trap*: two stones with Gold's between them. Sweep the first one long and it rests on the button, but the lane it leaves is there for Gold too. Solved when Gold's stone really ran 5 m or more on your lane and you still score 1 or more. Both are measured; Gold is told nothing.
+
+**Does Gold really use your lane?** In *Lane Trap* the same first throw was played with the same dice for Gold on three sheets (`tests/records/lane-trap.json`, 8 dice; the game uses the first):
+
+| Sheet | Gold's own plan, first dice | On the lane | Lies after it, first dice | Gold lies shot, of 8 |
+|---|---|---|---|---|
+| First stone not swept | draw CW to the tee | 0 m | Gold 4 | 8 |
+| Swept: Red on the button and a lane | draw CW onto Red, down the lane | 13.6 m | Gold 2 | 8 |
+| The same stones, only the polish wiped off | draw CCW onto Red, other side | 0 m | Red 1 | 2 |
+
+Only the last two rows differ by the ice alone; in the first the red stone lies elsewhere as well. On wiped ice Gold changed its turn with 7 of the 8 dice and its target with the other; its lane shot repeated there step for step left Red lying 1 with 7 of 8. Red's answer back down the lane (weight 60, clockwise, broom 1.05 m up) scored 37 times in 40 with a rough aim, the other side 28 in 40. Sweeping is not the only way to score here: of 128 unswept first throws tried, 81 also left Red a last stone worth 1 or more at least 9 times in 10. The trap is a problem set for its own sake, not the best way to play the end.
 
 **When you sweep, not only how much.** In *Double for the Win*, sweep your stone for two seconds or more and the result offers *Same throw, swept late* (or *early*): the same stones, broom, weight, turn and ice, and as many steps of sweeping, begun at another place. If the stone stops, or leaves play, before it has been swept as long, both real times are shown. Both throws are really played, and *See both side by side* shows each with the stone it ran into, its count, score and hammer, and a small sheet with the stretch where the brooms were down. At weight 74, clockwise, broom on the centre line, with 500 steps (5.0 s of the stone's own time, about 2 s on the clock):
 
@@ -45,7 +56,7 @@ After a last stone that ran on polish, the result offers *Same throw, fresh ice*
 
 *One or the Hammer* starts in the end before the last: Red leads 2:1, holds the hammer and has one stone, with Gold on the tee. Tap Gold away and stay, and it is 3:1, but Gold throws last in the final end. Hit hard so that both stones roll out, and it stays 2:1 with the hammer still Red's. The final end is then played in full against the ordinary rival, and only winning the match solves it. The point is the safer stone. Thrown with a rough aim (weight within 3, broom within 10 cm), the tap scored 100 times in 100 and the blank came off 72 times, the other 28 giving Gold a steal. Neither choice is promised to win: with the game's own skip calling both sides, Red won 56 of 65 final ends begun at 3:1 without the hammer and 59 of 63 begun at 2:1 with it. That is a small sample of the computer against itself, not of people playing.
 
-A miss can be retried at once. The challenge board lists all five with their goals and, through a window on the rink, shows the chosen one as it really lies; Last stone, Quick 4×4 and Club 8×8 start from there too. It counts what has been solved until the page is closed. A match left between two ends for the challenges can be resumed from the list.
+A miss can be retried at once. The challenge board lists all six with their goals and, through a window on the rink, shows the chosen one as it really lies; Last stone, Quick 4×4 and Club 8×8 start from there too. It counts what has been solved until the page is closed. A match left between two ends for the challenges can be resumed from the list.
 
 **The match.** 4 ends of 4 stones a side, or 8 ends of 8. The rival rehearses draws, guards and take-outs on the same physics, with its own hand error, and picks by the score, the hammer and the stones left. Ends count by the sport's rules: only the closest side scores, the scoring side gives up the hammer, a blank end keeps it, and a tie goes to an extra end. Distances within 1 mm measure as level: if the closest stones of both sides are level the end is blank, and a further stone level with the rival's best does not count. A free guard zone protects early guards (the first 3 stones of a short end, the first 5 of a long one).
 
@@ -86,7 +97,7 @@ node tests/play-for-the-title.mjs sweep         # a whole match to a level last 
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges` (the fourth screenshot, taken after three are really solved), `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `hammer-one` and `hammer-blank` (a point or a blank end, then the final end to its finish), `old-track` (a last stone on polish an earlier one left), `picture-compare` `picture-double` (an earlier picture, now in `captures/`) and `timing` (each takes a picture), `timing-late` (the same comparison begun from the late sweep), `calls` (an earlier picture, now in `captures/`: wrong route, no sweep, practice, then both routes) and `call-direct` and `call-wick` (each route nine times at full speed, the key early, on time and late) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
+`play-in-browser.mjs` also takes `draw`, `miss`, `sweep-late`, `states` (every state of the sweeping controls), `challenges` (the fourth screenshot, taken after three are really solved), `own-line` (the two-stone challenge, both lanes, each repeated on fresh ice), `lane-trap` (swept, Gold takes the lane and is answered; not swept, it does not), `hammer-one` and `hammer-blank` (a point or a blank end, then the final end to its finish), `old-track` (a last stone on polish an earlier one left), `picture-compare` `picture-double` (an earlier picture, now in `captures/`) and `timing` (each takes a picture), `timing-late` (the same comparison begun from the late sweep), `calls` (an earlier picture, now in `captures/`: wrong route, no sweep, practice, then both routes) and `call-direct` and `call-wick` (each route nine times at full speed, the key early, on time and late) and `match`. `tools/map-last-stone.mjs` maps every delivery of the opening problem to its result.
 
 `play-club-match.mjs` takes the second screenshot, in end 5 of a club match with a fixed seed: 128 stones thrown, Red's by mouse and swept with Space on a planner's advice, Gold's by the ordinary rival. After every end it checks that one side at most has scored, that the line score adds up to the score and that the hammer went the right way; at each of Gold's stones it compares the panel and the call with the match and Gold's plan.
 

@@ -70,9 +70,9 @@ function rehearse(match, team, shot) {
 /**
  * Chooses a shot by rehearsing real deliveries: every call once, then the best few again
  * with hand errors, so a brave shot is played only when it survives a normal miss.
- * A generator, so the page can spread the thinking over frames.
+ * A generator, so the page can spread the thinking over frames. `listen` only hears the shortlist, for the record.
  */
-export function* planShot(match, random, skill = SKILL.rival) {
+export function* planShot(match, random, skill = SKILL.rival, listen = null) {
   const team = match.throwing;
   const options = [];
   for (const call of callOptions(match, team)) {
@@ -92,6 +92,7 @@ export function* planShot(match, random, skill = SKILL.rival) {
     }
     option.value = total / (REHEARSALS + 1);
   }
+  listen?.(shortlist);
   return shortlist.reduce((best, option) => (option.value > best.value ? option : best));
 }
 

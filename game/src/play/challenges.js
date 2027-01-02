@@ -2,6 +2,7 @@ import { Match } from './match.js';
 import { createLastStoneLayout } from './last-stone.js';
 import { playIceHistory } from './ice-history.js';
 import { MAKE_YOUR_OWN_LINE } from './make-your-own-line.js';
+import { LANE_TRAP } from './lane-trap.js';
 import { ONE_OR_THE_HAMMER } from './one-or-the-hammer.js';
 import { createStone } from '../core/stone-physics.js';
 
@@ -9,7 +10,7 @@ const redScores = (result) => (result.team === 'red' ? result.points : 0);
 const lastStoneCounts = (match) => match.result.counting.includes(match.lastThrownId);
 
 /**
- * Three problems of one stone, one of two, and one that plays on into the final end. A challenge says how the sheet starts and what the
+ * Three problems of one stone, two of two, and one that plays on into the final end. A challenge says how the sheet starts and what the
  * finished end must show; whether that happened is read from the stones at rest. Its two routes
  * are advice for the player, found by throwing on the real physics; no code checks for them.
  */
@@ -60,6 +61,7 @@ export const CHALLENGES = [
   },
   MAKE_YOUR_OWN_LINE,
   ONE_OR_THE_HAMMER,
+  LANE_TRAP,
 ];
 
 export const findChallenge = (id) => CHALLENGES.find((challenge) => challenge.id === id);

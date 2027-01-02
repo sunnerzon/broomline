@@ -1,0 +1,1307 @@
+{
+ "about": "Lane Trap. Same board, same red first throw, same dice for gold. unswept: no brooms. lane: swept from 16 m before the tee. wiped: the stones of lane, polish removed. sameShotWiped: gold's lane shot repeated, step for step, on the wiped ice. Seed 11 is the one the game uses. Polish 0..1 under the path is the ice as it was before the throw.",
+ "firstThrow": {
+  "weight": 0.3,
+  "broomY": -1.05,
+  "turn": 1
+ },
+ "sweepFrom": -16,
+ "full": {
+  "unswept": {
+   "red": {
+    "shot": {
+     "speed": 2.0119,
+     "aimAngle": -0.02733,
+     "turn": 1
+    },
+    "sweptSeconds": 0,
+    "metresOnOlderPolish": 0,
+    "pathXYPolish": [
+     [
+      -27.97,
+      -0.29,
+      0
+     ],
+     [
+      -25.93,
+      -0.34,
+      0
+     ],
+     [
+      -23.91,
+      -0.38,
+      0
+     ],
+     [
+      -21.9,
+      -0.42,
+      0
+     ],
+     [
+      -19.86,
+      -0.45,
+      0
+     ],
+     [
+      -17.8,
+      -0.47,
+      0
+     ],
+     [
+      -15.75,
+      -0.47,
+      0
+     ],
+     [
+      -13.74,
+      -0.47,
+      0
+     ],
+     [
+      -11.7,
+      -0.44,
+      0
+     ],
+     [
+      -9.68,
+      -0.39,
+      0
+     ],
+     [
+      -7.65,
+      -0.31,
+      0
+     ],
+     [
+      -5.62,
+      -0.18,
+      0
+     ]
+    ],
+    "contacts": [
+     "red-guard + red-e4-6"
+    ],
+    "rest": {
+     "id": "red-e4-6",
+     "x": -4.636,
+     "y": -0.197
+    },
+    "stones": [
+     {
+      "id": "red-guard",
+      "x": -2.783,
+      "y": 0.649
+     },
+     {
+      "id": "red-front",
+      "x": -2.09,
+      "y": -0.73
+     },
+     {
+      "id": "yellow-front",
+      "x": -0.51,
+      "y": -0.56
+     },
+     {
+      "id": "yellow-wide",
+      "x": -0.23,
+      "y": -1.68
+     },
+     {
+      "id": "yellow-shot",
+      "x": 0.23,
+      "y": -0.43
+     },
+     {
+      "id": "red-e4-6",
+      "x": -4.636,
+      "y": -0.197
+     }
+    ],
+    "count": "yellow 3"
+   },
+   "gold": {
+    "candidates": [
+     {
+      "kind": "draw",
+      "turn": "CW",
+      "to": [
+       0,
+       0
+      ],
+      "target": null,
+      "broomY": -1.412,
+      "speed": 2.105,
+      "value": 5.31
+     },
+     {
+      "kind": "draw",
+      "turn": "CW",
+      "to": [
+       -0.7,
+       0
+      ],
+      "target": null,
+      "broomY": -1.413,
+      "speed": 2.079,
+      "value": 5.222
+     },
+     {
+      "kind": "draw",
+      "turn": "CCW",
+      "to": [
+       0.1,
+       1.05
+      ],
+      "target": null,
+      "broomY": 2.375,
+      "speed": 2.108,
+      "value": 5.217
+     },
+     {
+      "kind": "draw",
+      "turn": "CW",
+      "to": [
+       0.45,
+       0
+      ],
+      "target": null,
+      "broomY": -1.411,
+      "speed": 2.121,
+      "value": 5.039
+     },
+     {
+      "kind": "draw",
+      "turn": "CW",
+      "to": [
+       0.1,
+       -1.05
+      ],
+      "target": null,
+      "broomY": -2.375,
+      "speed": 2.108,
+      "value": 4.934
+     },
+     {
+      "kind": "draw",
+      "turn": "CW",
+      "to": [
+       -1.35,
+       0
+      ],
+      "target": null,
+      "broomY": -1.414,
+      "speed": 2.055,
+      "value": 4.773
+     },
+     {
+      "kind": "draw",
+      "turn": "CCW",
+      "to": [
+       -0.3,
+       0.55
+      ],
+      "target": null,
+      "broomY": 1.968,
+      "speed": 2.094,
+      "value": 4.56
+     }
+    ],
+    "chosen": {
+     "kind": "draw",
+     "turn": "CW",
+     "to": [
+      0,
+      0
+     ],
+     "target": null,
+     "broomY": -1.412,
+     "speed": 2.105,
+     "value": 5.31
+    },
+    "shot": {
+     "speed": 2.0603,
+     "aimAngle": -0.03741,
+     "turn": 1
+    },
+    "sweptSeconds": 5,
+    "metresOnOlderPolish": 0,
+    "pathXYPolish": [
+     [
+      -27.97,
+      -0.39,
+      0
+     ],
+     [
+      -25.96,
+      -0.46,
+      0
+     ],
+     [
+      -23.96,
+      -0.53,
+      0
+     ],
+     [
+      -21.89,
+      -0.59,
+      0
+     ],
+     [
+      -19.85,
+      -0.64,
+      0
+     ],
+     [
+      -17.85,
+      -0.68,
+      0
+     ],
+     [
+      -15.84,
+      -0.71,
+      0
+     ],
+     [
+      -13.83,
+      -0.73,
+      0
+     ],
+     [
+      -11.79,
+      -0.74,
+      0
+     ],
+     [
+      -9.79,
+      -0.75,
+      0
+     ],
+     [
+      -7.76,
+      -0.74,
+      0
+     ],
+     [
+      -5.76,
+      -0.72,
+      0
+     ],
+     [
+      -3.73,
+      -0.64,
+      0
+     ]
+    ],
+    "contacts": [
+     "red-front + yellow-e4-7"
+    ],
+    "rest": {
+     "id": "yellow-e4-7",
+     "x": -1.77,
+     "y": 0.123
+    },
+    "stones": [
+     {
+      "id": "red-guard",
+      "x": -2.783,
+      "y": 0.649
+     },
+     {
+      "id": "red-front",
+      "x": -1.252,
+      "y": -1.355
+     },
+     {
+      "id": "yellow-front",
+      "x": -0.51,
+      "y": -0.56
+     },
+     {
+      "id": "yellow-wide",
+      "x": -0.23,
+      "y": -1.68
+     },
+     {
+      "id": "yellow-shot",
+      "x": 0.23,
+      "y": -0.43
+     },
+     {
+      "id": "red-e4-6",
+      "x": -4.636,
+      "y": -0.197
+     },
+     {
+      "id": "yellow-e4-7",
+      "x": -1.77,
+      "y": 0.123
+     }
+    ],
+    "count": "yellow 4"
+   }
+  },
+  "lane": {
+   "red": {
+    "shot": {
+     "speed": 2.0119,
+     "aimAngle": -0.02733,
+     "turn": 1
+    },
+    "sweptSeconds": 13.01,
+    "metresOnOlderPolish": 0,
+    "pathXYPolish": [
+     [
+      -27.97,
+      -0.29,
+      0
+     ],
+     [
+      -25.93,
+      -0.34,
+      0
+     ],
+     [
+      -23.91,
+      -0.38,
+      0
+     ],
+     [
+      -21.9,
+      -0.42,
+      0
+     ],
+     [
+      -19.86,
+      -0.45,
+      0
+     ],
+     [
+      -17.8,
+      -0.47,
+      0
+     ],
+     [
+      -15.75,
+      -0.47,
+      0
+     ],
+     [
+      -13.73,
+      -0.47,
+      0
+     ],
+     [
+      -11.68,
+      -0.46,
+      0
+     ],
+     [
+      -9.64,
+      -0.44,
+      0
+     ],
+     [
+      -7.62,
+      -0.41,
+      0
+     ],
+     [
+      -5.6,
+      -0.37,
+      0
+     ],
+     [
+      -3.57,
+      -0.31,
+      0
+     ],
+     [
+      -1.56,
+      -0.2,
+      0
+     ]
+    ],
+    "contacts": [],
+    "rest": {
+     "id": "red-e4-6",
+     "x": 0.051,
+     "y": 0.076
+    },
+    "stones": [
+     {
+      "id": "red-guard",
+      "x": -4.46,
+      "y": 0.01
+     },
+     {
+      "id": "red-front",
+      "x": -2.09,
+      "y": -0.73
+     },
+     {
+      "id": "yellow-front",
+      "x": -0.51,
+      "y": -0.56
+     },
+     {
+      "id": "yellow-wide",
+      "x": -0.23,
+      "y": -1.68
+     },
+     {
+      "id": "yellow-shot",
+      "x": 0.23,
+      "y": -0.43
+     },
+     {
+      "id": "red-e4-6",
+      "x": 0.051,
+      "y": 0.076
+     }
+    ],
+    "count": "red 1"
+   },
+   "gold": {
+    "candidates": [
+     {
+      "kind": "draw",
+      "turn": "CW",
+      "to": [
+       0.45,
+       0
+      ],
+      "target": null,
+      "broomY": -1.169,
+      "speed": 2.121,
+      "value": 3.939
+     },
+     {
+      "kind": "draw",
+      "turn": "CW",
+      "to": [
+       0,
+       0
+      ],
+      "target": null,
+      "broomY": -1.163,
+      "speed": 2.105,
+      "value": 2.775
+     },
+     {
+      "kind": "draw",
+      "turn": "CCW",
+      "to": [
+       0.45,
+       0
+      ],
+      "target": null,
+      "broomY": 1.411,
+      "speed": 2.121,
+      "value": 2.322
+     },
+     {
+      "kind": "takeout",
+      "turn": "CCW",
+      "to": [
+       -2.09,
+       -0.73
+      ],
+      "target": "red-front",
+      "broomY": -0.617,
+      "speed": 3.25,
+      "value": 2.127
+     },
+     {
+      "kind": "takeout",
+      "turn": "CCW",
+      "to": [
+       -2.09,
+       -0.73
+      ],
+      "target": "red-front",
+      "broomY": -0.529,
+      "speed": 2.85,
+      "value": 1.7
+     },
+     {
+      "kind": "takeout",
+      "turn": "CW",
+      "to": [
+       -4.46,
+       0.01
+      ],
+      "target": "red-guard",
+      "broomY": -0.344,
+      "speed": 2.5,
+      "value": 1.277
+     },
+     {
+      "kind": "takeout",
+      "turn": "CW",
+      "to": [
+       0.05,
+       0.08
+      ],
+      "target": "red-e4-6",
+      "broomY": -0.217,
+      "speed": 2.85,
+      "value": 1.116
+     }
+    ],
+    "chosen": {
+     "kind": "draw",
+     "turn": "CW",
+     "to": [
+      0.45,
+      0
+     ],
+     "target": null,
+     "broomY": -1.169,
+     "speed": 2.121,
+     "value": 3.939
+    },
+    "shot": {
+     "speed": 2.077,
+     "aimAngle": -0.03097,
+     "turn": 1
+    },
+    "sweptSeconds": 2.8,
+    "metresOnOlderPolish": 13.6,
+    "pathXYPolish": [
+     [
+      -27.96,
+      -0.32,
+      0
+     ],
+     [
+      -25.94,
+      -0.38,
+      0
+     ],
+     [
+      -23.92,
+      -0.44,
+      0
+     ],
+     [
+      -21.9,
+      -0.48,
+      0
+     ],
+     [
+      -19.84,
+      -0.52,
+      0
+     ],
+     [
+      -17.82,
+      -0.55,
+      0
+     ],
+     [
+      -15.78,
+      -0.57,
+      0.62
+     ],
+     [
+      -13.74,
+      -0.58,
+      0.66
+     ],
+     [
+      -11.72,
+      -0.58,
+      0.7
+     ],
+     [
+      -9.67,
+      -0.58,
+      0.75
+     ],
+     [
+      -7.67,
+      -0.56,
+      0.88
+     ],
+     [
+      -5.65,
+      -0.51,
+      0.88
+     ],
+     [
+      -3.64,
+      -0.44,
+      0.88
+     ],
+     [
+      -1.62,
+      -0.3,
+      0
+     ]
+    ],
+    "contacts": [
+     "red-e4-6 + yellow-e4-7"
+    ],
+    "rest": {
+     "id": "yellow-e4-7",
+     "x": -0.069,
+     "y": -0.185
+    },
+    "stones": [
+     {
+      "id": "red-guard",
+      "x": -4.46,
+      "y": 0.01
+     },
+     {
+      "id": "red-front",
+      "x": -2.09,
+      "y": -0.73
+     },
+     {
+      "id": "yellow-front",
+      "x": -0.51,
+      "y": -0.56
+     },
+     {
+      "id": "yellow-wide",
+      "x": -0.23,
+      "y": -1.68
+     },
+     {
+      "id": "yellow-shot",
+      "x": 0.23,
+      "y": -0.43
+     },
+     {
+      "id": "red-e4-6",
+      "x": 0.363,
+      "y": 0.332
+     },
+     {
+      "id": "yellow-e4-7",
+      "x": -0.069,
+      "y": -0.185
+     }
+    ],
+    "count": "yellow 2"
+   }
+  },
+  "wiped": {
+   "gold": {
+    "candidates": [
+     {
+      "kind": "draw",
+      "turn": "CCW",
+      "to": [
+       0.45,
+       0
+      ],
+      "target": null,
+      "broomY": 1.411,
+      "speed": 2.121,
+      "value": 2.351
+     },
+     {
+      "kind": "takeout",
+      "turn": "CW",
+      "to": [
+       0.05,
+       0.08
+      ],
+      "target": "red-e4-6",
+      "broomY": -0.218,
+      "speed": 2.85,
+      "value": 1.875
+     },
+     {
+      "kind": "takeout",
+      "turn": "CW",
+      "to": [
+       -4.46,
+       0.01
+      ],
+      "target": "red-guard",
+      "broomY": -0.21,
+      "speed": 2.85,
+      "value": 1.464
+     },
+     {
+      "kind": "takeout",
+      "turn": "CCW",
+      "to": [
+       -2.09,
+       -0.73
+      ],
+      "target": "red-front",
+      "broomY": -0.608,
+      "speed": 3.25,
+      "value": 1.031
+     },
+     {
+      "kind": "takeout",
+      "turn": "CW",
+      "to": [
+       -4.46,
+       0.01
+      ],
+      "target": "red-guard",
+      "broomY": -0.344,
+      "speed": 2.5,
+      "value": 0.927
+     },
+     {
+      "kind": "draw",
+      "turn": "CW",
+      "to": [
+       0,
+       0
+      ],
+      "target": null,
+      "broomY": -1.412,
+      "speed": 2.105,
+      "value": 0.791
+     },
+     {
+      "kind": "takeout",
+      "turn": "CCW",
+      "to": [
+       -2.09,
+       -0.73
+      ],
+      "target": "red-front",
+      "broomY": -0.513,
+      "speed": 2.85,
+      "value": 0.361
+     }
+    ],
+    "chosen": {
+     "kind": "draw",
+     "turn": "CCW",
+     "to": [
+      0.45,
+      0
+     ],
+     "target": null,
+     "broomY": 1.411,
+     "speed": 2.121,
+     "value": 2.351
+    },
+    "shot": {
+     "speed": 2.077,
+     "aimAngle": 0.03617,
+     "turn": -1
+    },
+    "sweptSeconds": 4.8,
+    "metresOnOlderPolish": 0,
+    "pathXYPolish": [
+     [
+      -27.97,
+      0.38,
+      0
+     ],
+     [
+      -25.94,
+      0.45,
+      0
+     ],
+     [
+      -23.92,
+      0.51,
+      0
+     ],
+     [
+      -21.91,
+      0.57,
+      0
+     ],
+     [
+      -19.84,
+      0.62,
+      0
+     ],
+     [
+      -17.82,
+      0.66,
+      0
+     ],
+     [
+      -15.78,
+      0.69,
+      0
+     ],
+     [
+      -13.75,
+      0.71,
+      0
+     ],
+     [
+      -11.73,
+      0.72,
+      0
+     ],
+     [
+      -9.69,
+      0.72,
+      0
+     ],
+     [
+      -7.67,
+      0.72,
+      0
+     ],
+     [
+      -5.66,
+      0.69,
+      0
+     ],
+     [
+      -3.64,
+      0.62,
+      0
+     ],
+     [
+      -1.62,
+      0.48,
+      0
+     ]
+    ],
+    "contacts": [
+     "red-e4-6 + yellow-e4-7",
+     "yellow-shot + red-e4-6"
+    ],
+    "rest": {
+     "id": "yellow-e4-7",
+     "x": -0.032,
+     "y": 0.358
+    },
+    "stones": [
+     {
+      "id": "red-guard",
+      "x": -4.46,
+      "y": 0.01
+     },
+     {
+      "id": "red-front",
+      "x": -2.09,
+      "y": -0.73
+     },
+     {
+      "id": "yellow-front",
+      "x": -0.51,
+      "y": -0.56
+     },
+     {
+      "id": "yellow-wide",
+      "x": -0.23,
+      "y": -1.68
+     },
+     {
+      "id": "yellow-shot",
+      "x": 0.229,
+      "y": -0.436
+     },
+     {
+      "id": "red-e4-6",
+      "x": 0.294,
+      "y": -0.148
+     },
+     {
+      "id": "yellow-e4-7",
+      "x": -0.032,
+      "y": 0.358
+     }
+    ],
+    "count": "red 1"
+   }
+  },
+  "sameShotWiped": {
+   "contacts": [
+    "red-e4-6 + yellow-e4-7"
+   ],
+   "stones": [
+    {
+     "id": "red-guard",
+     "x": -4.46,
+     "y": 0.01
+    },
+    {
+     "id": "red-front",
+     "x": -2.09,
+     "y": -0.73
+    },
+    {
+     "id": "yellow-front",
+     "x": -0.51,
+     "y": -0.56
+    },
+    {
+     "id": "yellow-wide",
+     "x": -0.23,
+     "y": -1.68
+    },
+    {
+     "id": "yellow-shot",
+     "x": 0.23,
+     "y": -0.43
+    },
+    {
+     "id": "red-e4-6",
+     "x": 0.176,
+     "y": 0.085
+    },
+    {
+     "id": "yellow-e4-7",
+     "x": -0.237,
+     "y": 0.083
+    }
+   ],
+   "count": "red 1"
+  }
+ },
+ "answers": [
+  {
+   "name": "back down the lane",
+   "thrown": {
+    "weight": 0.6,
+    "broomY": -1.05,
+    "turn": 1
+   },
+   "shot": {
+    "speed": 2.1761,
+    "aimAngle": -0.02733,
+    "turn": 1
+   },
+   "sweptSeconds": 0,
+   "metresOnOlderPolish": 13.6,
+   "pathXYPolish": [
+    [
+     -27.99,
+     -0.28,
+     0
+    ],
+    [
+     -25.95,
+     -0.34,
+     0
+    ],
+    [
+     -23.89,
+     -0.38,
+     0
+    ],
+    [
+     -21.84,
+     -0.43,
+     0
+    ],
+    [
+     -19.8,
+     -0.46,
+     0
+    ],
+    [
+     -17.77,
+     -0.49,
+     0
+    ],
+    [
+     -15.71,
+     -0.51,
+     0.54
+    ],
+    [
+     -13.7,
+     -0.52,
+     0.88
+    ],
+    [
+     -11.68,
+     -0.52,
+     0.88
+    ],
+    [
+     -9.67,
+     -0.51,
+     0.66
+    ],
+    [
+     -7.66,
+     -0.48,
+     0.77
+    ],
+    [
+     -5.65,
+     -0.44,
+     0.77
+    ],
+    [
+     -3.64,
+     -0.38,
+     0.77
+    ],
+    [
+     -1.64,
+     -0.28,
+     0
+    ]
+   ],
+   "contacts": [
+    "yellow-e4-7 + red-e4-8",
+    "yellow-shot + yellow-e4-7"
+   ],
+   "rest": {
+    "id": "red-e4-8",
+    "x": -0.348,
+    "y": -0.186
+   },
+   "stones": [
+    {
+     "id": "red-guard",
+     "x": -4.46,
+     "y": 0.01
+    },
+    {
+     "id": "red-front",
+     "x": -2.09,
+     "y": -0.73
+    },
+    {
+     "id": "yellow-front",
+     "x": -0.51,
+     "y": -0.56
+    },
+    {
+     "id": "yellow-wide",
+     "x": -0.23,
+     "y": -1.68
+    },
+    {
+     "id": "yellow-shot",
+     "x": 0.384,
+     "y": -0.692
+    },
+    {
+     "id": "red-e4-6",
+     "x": 0.363,
+     "y": 0.332
+    },
+    {
+     "id": "yellow-e4-7",
+     "x": 1.75,
+     "y": 0.465
+    },
+    {
+     "id": "red-e4-8",
+     "x": -0.348,
+     "y": -0.186
+    }
+   ],
+   "count": "red 2",
+   "result": 2,
+   "solved": true,
+   "roughThrowsSolving": "37 of 40"
+  },
+  {
+   "name": "the other side",
+   "thrown": {
+    "weight": 0.5,
+    "broomY": 1.2,
+    "turn": -1
+   },
+   "shot": {
+    "speed": 2.1226,
+    "aimAngle": 0.03124,
+    "turn": -1
+   },
+   "sweptSeconds": 0,
+   "metresOnOlderPolish": 0,
+   "pathXYPolish": [
+    [
+     -27.99,
+     0.33,
+     0
+    ],
+    [
+     -25.92,
+     0.39,
+     0
+    ],
+    [
+     -23.85,
+     0.44,
+     0
+    ],
+    [
+     -21.78,
+     0.49,
+     0
+    ],
+    [
+     -19.73,
+     0.53,
+     0
+    ],
+    [
+     -17.72,
+     0.56,
+     0
+    ],
+    [
+     -15.67,
+     0.59,
+     0
+    ],
+    [
+     -13.63,
+     0.6,
+     0
+    ],
+    [
+     -11.61,
+     0.6,
+     0
+    ],
+    [
+     -9.59,
+     0.58,
+     0
+    ],
+    [
+     -7.56,
+     0.54,
+     0
+    ],
+    [
+     -5.56,
+     0.48,
+     0
+    ],
+    [
+     -3.54,
+     0.37,
+     0
+    ],
+    [
+     -1.53,
+     0.2,
+     0
+    ]
+   ],
+   "contacts": [
+    "yellow-e4-7 + red-e4-8",
+    "yellow-shot + yellow-e4-7"
+   ],
+   "rest": {
+    "id": "red-e4-8",
+    "x": -0.136,
+    "y": 0.112
+   },
+   "stones": [
+    {
+     "id": "red-guard",
+     "x": -4.46,
+     "y": 0.01
+    },
+    {
+     "id": "red-front",
+     "x": -2.09,
+     "y": -0.73
+    },
+    {
+     "id": "yellow-front",
+     "x": -0.51,
+     "y": -0.56
+    },
+    {
+     "id": "yellow-wide",
+     "x": -0.23,
+     "y": -1.68
+    },
+    {
+     "id": "yellow-shot",
+     "x": 0.483,
+     "y": -0.637
+    },
+    {
+     "id": "red-e4-6",
+     "x": 0.363,
+     "y": 0.332
+    },
+    {
+     "id": "yellow-e4-7",
+     "x": 0.005,
+     "y": -0.249
+    },
+    {
+     "id": "red-e4-8",
+     "x": -0.136,
+     "y": 0.112
+    }
+   ],
+   "count": "red 1",
+   "result": 1,
+   "solved": true,
+   "roughThrowsSolving": "28 of 40"
+  }
+ ],
+ "bySeed": [
+  {
+   "seed": 11,
+   "unswept": "draw CW to 0,0 on polish 0 m -> yellow 4",
+   "lane": "draw CW to 0.45,0 on polish 13.6 m -> yellow 2",
+   "wiped": "draw CCW to 0.45,0 on polish 0 m -> red 1",
+   "sameShotWiped": "red 1"
+  },
+  {
+   "seed": 1,
+   "unswept": "draw CW to 0.1,-1.05 on polish 0 m -> yellow 4",
+   "lane": "draw CW to 0.45,0 on polish 13.6 m -> yellow 2",
+   "wiped": "draw CCW to 0.45,0 on polish 0 m -> red 1",
+   "sameShotWiped": "red 1"
+  },
+  {
+   "seed": 2,
+   "unswept": "draw CW to -0.7,0 on polish 0 m -> yellow 4",
+   "lane": "draw CW to 0,0 on polish 13.6 m -> yellow 1",
+   "wiped": "draw CCW to 0.45,0 on polish 0 m -> yellow 2",
+   "sameShotWiped": "red 1"
+  },
+  {
+   "seed": 3,
+   "unswept": "draw CW to 0.1,-1.05 on polish 0 m -> yellow 4",
+   "lane": "draw CW to 0.45,0 on polish 13.61 m -> yellow 2",
+   "wiped": "draw CCW to 0.45,0 on polish 0 m -> red 1",
+   "sameShotWiped": "red 1"
+  },
+  {
+   "seed": 4,
+   "unswept": "draw CW to 0.45,0 on polish 0 m -> yellow 4",
+   "lane": "draw CW to 0.45,0 on polish 13.6 m -> yellow 3",
+   "wiped": "draw CCW to 0.45,0 on polish 0 m -> red 1",
+   "sameShotWiped": "yellow 1"
+  },
+  {
+   "seed": 5,
+   "unswept": "draw CW to 0,0 on polish 0 m -> yellow 4",
+   "lane": "draw CW to 0.45,0 on polish 13.61 m -> yellow 2",
+   "wiped": "draw CCW to 0.45,0 on polish 0 m -> red 1",
+   "sameShotWiped": "red 1"
+  },
+  {
+   "seed": 6,
+   "unswept": "draw CW to 0.1,-1.05 on polish 0 m -> yellow 4",
+   "lane": "draw CW to 0.45,0 on polish 13.61 m -> yellow 2",
+   "wiped": "draw CW to 0,0 on polish 0 m -> red 1",
+   "sameShotWiped": "red 1"
+  },
+  {
+   "seed": 7,
+   "unswept": "draw CW to 0.1,-1.05 on polish 0 m -> yellow 4",
+   "lane": "draw CW to 0.45,0 on polish 13.61 m -> yellow 2",
+   "wiped": "draw CCW to 0.45,0 on polish 0 m -> yellow 2",
+   "sameShotWiped": "red 1"
+  }
+ ]
+}
